@@ -1,0 +1,3 @@
+interface:
+  display_name: "项目规范维护"
+  short_description: "从代码和现有配置提取约定，生成或更新项目开发规则与检查配置"

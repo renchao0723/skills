@@ -1,0 +1,3 @@
+interface:
+  display_name: "前端接口联调"
+  short_description: "核对接口契约，接入项目请求层并区分模拟测试与真实联调结果"

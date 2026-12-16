@@ -1,0 +1,3 @@
+interface:
+  display_name: "前端故障排查"
+  short_description: "复现前端异常并验证根因，按需实施最小修复和回归测试"

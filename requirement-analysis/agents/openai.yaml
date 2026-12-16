@@ -1,0 +1,3 @@
+interface:
+  display_name: "前端需求分析"
+  short_description: "将产品需求拆成页面状态、接口约束、可验证的验收场景和待决问题"

@@ -1,70 +1,115 @@
 # 前端开发 Skills
 
-这里收录了 5 个面向 AI 编程助手的技能，覆盖前端功能开发、单元测试、代码审查和日常 Git 操作。每个技能都可以单独使用，点击技能名即可查看对应的 `SKILL.md`。
+面向 AI 编程助手的前端研发技能集合，共 **13 个 Skills**。使用 `frontend-ai-workflow` 组织多阶段交付，也可以直接选择一个专项技能完成手头任务。
 
-## 按任务选择技能
+## 选择技能
 
-| 你要做什么 | 技能 | 预期结果 |
+| 任务 | 技能 | 主要交付 |
 | --- | --- | --- |
-| 开发页面或业务功能 | [frontend-ai-workflow](frontend-ai-workflow/SKILL.md) | 按类型、API、业务逻辑、UI 和测试分层实现，逐层验证，最后生成测试报告 |
-| 判断一个 PR 能否合入 | [code-review](code-review/SKILL.md) | 默认只读审查本次变更，列出问题位置、证据、修复建议和合入结论 |
-| 盘点整个项目的历史问题 | [all-code-reviews-kills](all-code-reviews/SKILL.md) | 按 P0–P3 列出问题和修复计划，确认范围后分批修复、验证 |
-| 起草提交信息或提交改动 | [git-commit](git-commit/SKILL.md) | 结合实际差异和近期提交风格说明改动原因，按要求选择文件并提交 |
-| 撤销合并、恢复误删代码或处理冲突 | [git-handle](git-handle/SKILL.md) | 检查分支和工作区状态，给出操作方案，在可能丢失改动前备份并请求确认 |
+| 开发功能并完成相关验证 | [frontend-ai-workflow](frontend-ai-workflow/SKILL.md) | 按需选择阶段，分层实现，汇总验收与测试结果 |
+| 理解项目或定位功能入口 | [project-analysis](project-analysis/SKILL.md) | 入口、路由、数据流、影响范围与真实命令 |
+| 建立或维护工程约定 | [project-rules](project-rules/SKILL.md) | 有依据的项目指引、编辑器规则或检查配置 |
+| 梳理 PRD 与验收条件 | [requirement-analysis](requirement-analysis/SKILL.md) | 页面状态、业务分支、接口依赖和可测试场景 |
+| 排查白屏、竞态或失败用例 | [frontend-debug](frontend-debug/SKILL.md) | 复现、根因证据、按授权修复与回归验证 |
+| 根据设计稿或截图实现页面 | [design-to-code](design-to-code/SKILL.md) | 组件复用、布局与交互、实际预览差异 |
+| 对接或调整接口 | [api-integration](api-integration/SKILL.md) | 契约与字段映射、类型、请求、Mock 和联调结果 |
+| 验证完整浏览器流程 | [e2e-testing](e2e-testing/SKILL.md) | 验收用例、执行结果与失败证据 |
+| 判断候选版本是否具备发布条件 | [release-check](release-check/SKILL.md) | 版本对应的检查矩阵、阻塞项和发布建议 |
+| 审查本次改动或 PR | [code-review](code-review/SKILL.md) | 问题位置、证据、修复建议与合入结论 |
+| 盘点和治理全项目存量问题 | [all-code-reviews-kills](all-code-reviews/SKILL.md) | P0–P3 清单与经确认后的分批修复 |
+| 起草提交信息或提交改动 | [git-commit](git-commit/SKILL.md) | 匹配仓库风格的提交信息与选择性提交 |
+| 恢复代码、撤销合并或处理分支 | [git-handle](git-handle/SKILL.md) | 诊断、操作方案、必要备份与结果验证 |
 
-## 快速开始
+## 如何配合使用
 
-下面以 PR 审查为例，介绍如何在 Codex CLI 或 IDE 扩展中使用技能。
+专项技能可以独立使用。主工作流先识别任务，只读取适用的专项技能，在每个阶段传递目标、约束、验收编号、相关文件和验证结果。
 
-1. 将本仓库的整个 `code-review/` 目录复制到目标项目的 `.agents/skills/` 下，保留 `references/` 中的审查指南。要在多个项目中使用，也可以复制到用户目录 `~/.agents/skills/`。
-2. 在目标项目中切换到待审查的分支，打开 Codex 并输入 `/skills`。如果列表中没有 `code-review`，检查所选安装目录下是否有 `code-review/SKILL.md`，然后重启 Codex。
-3. 在对话里发送下面的提示词，将 `main` 换成该 PR 的目标分支。
+一次完整功能通常按下列顺序推进。没有设计输入、接口变化或发布要求时，跳过对应步骤并说明范围。
 
 ```text
-$code-review 审查当前分支相对 main 的已提交改动。重点检查订单列表的请求竞态和错误处理。
-请标出文件、行号和触发条件，把历史问题单独列出，最后说明哪些问题会阻塞合并。只做审查。
+项目上下文与既有规则 → 需求与验收条件
+  → 类型 → API 服务 → 业务逻辑 → UI → 单元测试
+  → 按需做浏览器验证、代码审查及缺陷回归
+  → 汇总交付结果
+  → 用户要求时提交
+  → 用户要求时检查候选版本的发布条件
 ```
 
-其他技能也可以按相同方式安装。**全量审查的源目录是 `all-code-reviews/`，调用名是 `$all-code-reviews-kills`**。建议将它与 `code-review/` 放在同一级目录，方便复用框架和样式审查指南。
+- 保留现有分层开发和逐层验证。完整分层开发默认逐层确认，用户已授权连续实施时无需反复询问。
+- 单元测试配置与报告细则见[测试指南](frontend-ai-workflow/references/testing.md)。报告包含执行摘要、四维覆盖率、失败详情、未覆盖代码和质量评估。
+- Mock 测试、真实接口联调和浏览器测试分别记录。没有执行的检查标为未验证。
+- 单项分析和只读审查保持原范围。发布检查只给建议，开发授权不包含自动提交、推送、合并或部署。
 
-## 更多使用示例
+## 安装与使用
 
-### 开发功能并验证
+以支持本仓库技能格式的 Codex 为例，将需要的技能目录完整复制到目标项目的 `.agents/skills/`，或用户目录 `~/.agents/skills/`。保留目录里的 `SKILL.md` 和已有资源。技能格式、发现位置与调用方式可参阅 [Codex 官方技能说明](https://developers.openai.com/codex/skills/)。
 
-```text
-$frontend-ai-workflow 为订单列表增加按状态筛选的功能，切换状态时回到第一页。
-先读取项目约定，确认接口参数和验收条件，再分层实现。测试要覆盖正常返回、空列表和请求失败，
-并根据实际运行结果报告失败用例和覆盖率。
+| 使用方式 | 复制哪些目录 |
+| --- | --- |
+| 独立使用 | 复制对应技能目录即可，新建的 8 个专项技能均可独立使用 |
+| 完整流程 | 将本仓库 13 个技能目录复制到同一级目录 |
+| 最小安装 | 只复制 `frontend-ai-workflow/` 也可使用核心分层开发与单测指南，专项能力按已安装项和实际工具执行 |
+
+例如只安装端到端测试技能，先把 `$project` 换成目标项目的实际路径，再从本仓库根目录运行以下 PowerShell 命令。已有同名技能时先核对差异。
+
+```powershell
+$project = 'E:\code\my-frontend'
+if (-not (Test-Path -LiteralPath $project -PathType Container)) { throw '请检查目标项目路径' }
+$destination = Join-Path $project '.agents/skills'
+if (Test-Path -LiteralPath (Join-Path $destination 'e2e-testing')) { throw '目标技能已存在' }
+New-Item -ItemType Directory -Path $destination -Force | Out-Null
+Copy-Item -LiteralPath './e2e-testing' -Destination $destination -Recurse
 ```
 
-该工作流会先检查项目的 `AGENTS.md`、`.cursorrules` 或 `.cursor/rules/`，以及现有测试配置。如果项目还没有单元测试环境，会先列出需要添加的依赖和配置，确认后再修改。
+在目标项目打开 Codex，用 `/skills` 查看技能列表，输入 `$技能名` 显式使用。新增或修改后没有生效时重启会话。
 
-### 盘点存量代码
+**全量治理的目录为 `all-code-reviews/`，调用名为 `$all-code-reviews-kills`**。建议与 `code-review/` 同级安装，以复用其审查指南。主工作流按已发现的技能或同级目录查找专项说明。缺少技能或运行工具时会说明能完成的部分与验证缺口。
+
+### 独立使用示例
+
+| 技能 | 可直接发送的请求 |
+| --- | --- |
+| `project-analysis` | `$project-analysis` 追踪订单列表从路由、筛选状态到请求和渲染的链路，列出改动入口和测试命令。 |
+| `project-rules` | `$project-rules` 根据已有配置和代码更新根目录 AGENTS.md，保留子目录规则，暂不改 lint 配置。 |
+| `requirement-analysis` | `$requirement-analysis` 拆解订单状态筛选需求，明确分页重置、快速切换、空态和失败恢复的验收条件。 |
+| `frontend-debug` | `$frontend-debug` 复现订单筛选时旧响应覆盖新列表的问题，最小修复并补回归测试，连续完成。 |
+| `design-to-code` | `$design-to-code` 根据我提供的设计稿还原订单页，复用项目组件，核对桌面布局和键盘交互。 |
+| `api-integration` | `$api-integration` 按接口文档接入订单列表，核对页码和时间单位，分别报告 Mock 测试与真实联调状态。 |
+| `e2e-testing` | `$e2e-testing` 用现有浏览器测试框架验证订单筛选、分页和失败重试，只运行本地测试环境。 |
+| `release-check` | `$release-check` 检查当前候选版本发布到预发布环境的条件，区分失败和缺少证据，不执行部署。 |
+
+### 完整功能开发
 
 ```text
-$all-code-reviews-kills 扫描整个前端项目，将问题按 P0–P3 写入 CODE_AUDIT.md。
-列出问题集中的文件、分批修复顺序和每批的验证方法。先交付清单，等我确认后再改业务代码。
+$frontend-ai-workflow 为订单列表增加状态筛选，切换状态时回到第一页。
+读取项目约定，复用现有组件与请求层，按接口文档处理字段映射。
+完成正常、空数据、失败与竞态场景的单测，并验证现有浏览器测试中的关键路径。
+按验收条件汇总真实结果，连续实施并逐层验证，不提交或部署。
 ```
 
-### 起草提交信息
+### 审查、治理与 Git
 
 ```text
-$git-commit 只根据暂存区的改动，参考最近的提交风格起草一条提交信息。
-说明为什么要改，不要暂存其他文件，也不要执行提交或推送。
+$code-review 审查当前分支相对 main 的已提交改动，标出问题位置和证据，只做审查。
 ```
 
-### 找回误删的文件
+```text
+$all-code-reviews-kills 扫描整个前端项目，按 P0–P3 生成 CODE_AUDIT.md，确认修复范围后再改代码。
+```
 
 ```text
-$git-handle 我误删了 src/views/Orders.vue，工作区还有其他未提交的改动。
-请先查明文件在工作区、暂存区和最近一次提交中的状态，再给出只恢复这个文件的方案。
+$git-commit 参考最近提交风格，为暂存区改动起草提交信息，暂不提交或推送。
+```
+
+```text
+$git-handle 查明误删文件在工作区、暂存区和提交中的状态，给出只恢复该文件的方案，保留其他改动。
 ```
 
 ## 审查参考资料
 
 - [通用前端审查清单](code-review/references/frontend-checklist.md) 涵盖 Angular、Svelte、JavaScript、安全、合规和性能。
 - 专项指南包括 [React 19](code-review/references/react-review.md)、[Vue 3](code-review/references/vue-review.md)、[TypeScript](code-review/references/typescript-review.md) 和 [CSS / Less / Sass](code-review/references/css-review.md)。
-- [全量扫描手册](all-code-reviews/references/legacy-scan-playbook.md) 说明如何确定扫描范围和统计问题，[分级修复手册](all-code-reviews/references/remediation-playbook.md) 说明如何划分批次、验证和回滚。
+- [全量扫描手册](all-code-reviews/references/legacy-scan-playbook.md) 和[分级修复手册](all-code-reviews/references/remediation-playbook.md) 说明范围、统计、分批验证与回滚方法。
 
 ## 许可证
 

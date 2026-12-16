@@ -1,0 +1,3 @@
+interface:
+  display_name: "前端开发主工作流"
+  short_description: "按任务选择专项技能，逐层实现前端功能并核对验收与测试结果"
