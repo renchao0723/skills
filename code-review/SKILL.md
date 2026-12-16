@@ -3,16 +3,9 @@ name: code-review
 description: 校验前端代码是否合规合法。覆盖 React 19、Vue 3、Angular 17+、Svelte 5、TypeScript/JavaScript、CSS/Less/Sass、NestJS、Flutter/Dart 前端生态，审查代码规范、安全漏洞（XSS/CSRF/密钥泄漏/依赖漏洞）、合法性（许可证、资源版权、隐私合规）、性能与质量反模式。当被要求 review PR、审查代码变更、代码合规检查、安全审计、性能审查、建立团队审查标准时使用。
 ---
 
-allowed-tools:
-- Read
-- Grep
-- Glob
-- Bash
-- Webfetch
-
 # Code Review Skill（前端合规审查）
 
-将代码审查从"把关拦截"转变为"知识共享"：通过建设性反馈、系统性分析和协作式改进，校验前端代码是否合规合法。
+按实际变更范围核对代码规范、安全、合规性与性能，提供有依据的改进建议和合入结论。
 
 ## When to Use This Skill
 
@@ -177,6 +170,8 @@ package.json 中的 "eslintConfig" 字段    # 内嵌配置
 - 只读请求到报告为止。已授权修复时先复现再修复，重跑原失败检查及受影响的最终检查，更新审查结论。修复授权不包含暂存、提交或推送。
 
 ## 资源
+
+在 Claude Code 中可用 `Read`、`Grep`、`Glob` 查阅代码，用 `Bash` 核对 Git 差异和执行检查，需要核实公开资料时使用 `WebFetch`。
 
 按需加载对应指南（审查到哪个框架读哪个，不要全部预加载）：
 

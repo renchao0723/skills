@@ -3,17 +3,16 @@ name: all-code-reviews-kills
 description: 对前端项目存量代码做全量合规检查与分级修复治理。与增量 PR 审查不同，本技能扫描整个代码库（不限本次 diff），产出带优先级（P0-P3）的问题清单与修复计划，并按优先级逐级修复、逐批验证。当用户要求全量代码合规检查、存量代码治理、技术债盘查、老项目安全体检、批量问题修复、按优先级逐级修复、生成整改计划时使用。
 ---
 
-allowed-tools:
-- Read
-- Grep
-- Glob
-- Bash
+# Full Code Review Skill（存量代码全量合规治理）
 
-# All Code Reviews Kills（存量代码全量合规治理）
+扫描整个代码库，按 P0 至 P3 整理治理清单和修复计划，获准后分批修复并验证。
 
-对**整个代码库**做体检，而非只看某次改动。产出可执行的治理清单，并按优先级逐级修复。
+## When to Use This Skill
 
-## 与 code-review 的区别
+- 盘点全项目技术债、合规问题和高风险模块。
+- 按优先级制定整改计划，或按已确认的范围分批治理。
+
+### 与 code-review 的区别
 
 | 维度 | code-review | all-code-reviews-kills |
 | --- | --- | --- |
@@ -43,7 +42,7 @@ allowed-tools:
 | **P2** | 🟡 规范 | 代码规范、类型滥用、样式规范、可维护性反模式 | 分批持续修 |
 | **P3** | 🟢 优化 | 命名、注释、格式、可选优化、风格统一 | 按授权处理，不阻塞 |
 
-## 工作流程
+## Audit Process
 
 ```
 1. 盘点与基线  → 2. 全量机械扫描 → 3. 人工分级复核 → 4. 治理清单与计划
@@ -53,7 +52,7 @@ allowed-tools:
                                         6. 治理报告与归档
 ```
 
-### Step 1: 盘点与基线
+### Phase 1: 盘点与基线
 
 ```bash
 git log --oneline -5
@@ -66,7 +65,7 @@ git status
 - 读项目规范基线：ESLint / Stylelint / tsconfig 配置（项目自带规则优先于通用清单）
 - 记录 git 忽略项，确认不会扫到产物目录
 
-### Step 2: 全量机械扫描
+### Phase 2: 全量机械扫描
 
 按项目现有配置使用已安装的工具，核对脚本副作用，运行只读 lint、样式和类型检查。按范围记录测试与构建基线。默认读取标准输出，保留命令、运行目录和未执行原因。
 
@@ -74,7 +73,7 @@ git status
 
 工具跑不起来（依赖缺失等）时如实记录"该项未能执行"，不跳过不提。
 
-### Step 3: 人工分级复核
+### Phase 3: 人工分级复核
 
 机械结果不能直接当结论，必须按以下规则复核：
 
@@ -83,7 +82,7 @@ git status
 - 交叉检查历史：用 `git log -1 --format='%an %ad' -- <file>` 找"谁引入、何时引入"，用于分配责任与判断是否仍在维护
 - 规则细节参考同级技能 `code-review` 的 references（若存在）：`../code-review/references/frontend-checklist.md`、`vue-review.md`、`typescript-review.md`、`react-review.md`、`css-review.md`
 
-### Step 4: 治理清单与计划
+### Phase 4: 治理清单与计划
 
 输出结构化清单。要求落盘但未指定路径时，可用根目录 `CODE_AUDIT.md`，保留原有人工记录。
 
@@ -114,7 +113,7 @@ git status
 
 仅扫描时到此结束。已明确要求修复特定级别或范围时按授权继续。范围不明或遇到影响业务语义的决策时，只暂停相关部分并说明待决项。
 
-### Step 5: 分批修复（逐级推进）
+### Phase 5: 分批修复（逐级推进）
 
 每批按以下固定动作执行，一批完成再开下一批：
 
@@ -126,7 +125,7 @@ git status
 
 分批策略详见 [references/remediation-playbook.md](references/remediation-playbook.md)。
 
-### Step 6: 治理报告与归档
+### Phase 6: 治理报告与归档
 
 全部批次（或用户指定批次）完成后输出总结：
 
@@ -137,6 +136,7 @@ git status
 
 ## 资源
 
-- `references/legacy-scan-playbook.md`：全量扫描方法、高危模式 grep 清单、统计口径。执行 Step 2 时读取。
-- `references/remediation-playbook.md`：分批修复策略、批量替换的风险控制、回归验证方案。执行 Step 5 时读取。
+- 在 Claude Code 中用 `Read`、`Grep`、`Glob` 盘点代码，用 `Bash` 运行项目检查。
+- [全量扫描手册](references/legacy-scan-playbook.md) 供 Phase 2 查阅扫描方法、高危模式和统计口径。
+- [分批修复手册](references/remediation-playbook.md) 供 Phase 5 查阅批量替换的风险控制和回归验证方案。
 - 规则本体复用同级技能 `code-review` 的 references（`../code-review/references/`），路径不存在时按本技能清单执行并注明「规则库未找到」。

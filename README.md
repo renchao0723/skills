@@ -18,7 +18,7 @@
 | 判断候选版本是否具备发布条件 | [release-check](release-check/SKILL.md) | 版本对应的检查矩阵、阻塞项和发布建议 |
 | 撰写发布说明或更新 CHANGELOG | [release-notes](release-notes/SKILL.md) | 面向目标读者的版本变化、兼容性与升级说明 |
 | 审查本次改动或 PR | [code-review](code-review/SKILL.md) | 问题位置、证据、修复建议与合入结论 |
-| 盘点和治理全项目存量问题 | [all-code-reviews-kills](all-code-reviews/SKILL.md) | P0–P3 清单与经确认后的分批修复 |
+| 盘点和治理全项目存量问题 | [all-code-reviews-kills](all-code-reviews-kills/SKILL.md) | P0–P3 清单与经确认后的分批修复 |
 | 起草提交信息或提交改动 | [git-commit](git-commit/SKILL.md) | 匹配仓库风格的提交信息与选择性提交 |
 | 恢复代码、撤销合并或处理分支 | [git-handle](git-handle/SKILL.md) | 诊断、操作方案、必要备份与结果验证 |
 
@@ -45,7 +45,15 @@
 - 审查本次开发时核对工作区、暂存区、未跟踪文件和相关提交。仅审查 PR 或暂存区时只看对应版本。可在目标仓库运行 [review_scope.py](code-review/scripts/review_scope.py) 分组列出改动。
 - 分析、审查和提交信息草稿默认只读。开发和治理授权不含暂存、提交、推送、合并或部署。普通报告只评价任务与测试，发布建议由 `release-check` 按必需项判为暂缓发布、证据不足或可发布。
 
+## 技能格式
+
+各技能遵循 [Agent Skills 规范](https://agentskills.io/specification) 和 [Claude Code 的技能说明](https://code.claude.com/docs/en/skills)。目录名与 YAML 中的 `name` 一致，`description` 说明技能的用途与触发场景。两个 `---` 之间是 YAML 元数据，其后是 Markdown 正文。
+
+正文参考 [code-review 的结构](code-review/SKILL.md#when-to-use-this-skill)，依次写双语标题、简要说明、使用场景、硬性安全规则和分阶段流程。示例和资源按需添加。这是本仓库的排版约定。Claude Code 中的 `allowed-tools` 会预先批准工具调用，本仓库只在正文说明工具用途，保留正常的权限检查。
+
 ## 安装与使用
+
+在 [Claude Code](https://code.claude.com/docs/en/skills) 中，将所需技能目录完整复制到项目的 `.claude/skills/` 或个人目录 `~/.claude/skills/`，用 `/release-notes` 等命令调用。下文以 Codex 的 `$技能名` 语法举例。
 
 以支持本仓库技能格式的 Codex 为例，将需要的技能目录完整复制到目标项目的 `.agents/skills/`，或用户目录 `~/.agents/skills/`。保留目录里的 `SKILL.md` 和已有资源。技能格式、发现位置与调用方式可参阅 [Codex 官方技能说明](https://developers.openai.com/codex/skills/)。
 
@@ -82,7 +90,7 @@ Copy-Item -LiteralPath './e2e-testing' -Destination $destination -Recurse
 
 在目标项目打开 Codex，用 `/skills` 查看技能列表，输入 `$技能名` 显式使用。新增或修改后没有生效时重启会话。
 
-**全量治理的目录为 `all-code-reviews/`，调用名为 `$all-code-reviews-kills`**。建议与 `code-review/` 同级安装，以复用其审查指南。主工作流按已发现的技能或同级目录查找专项说明。缺少技能或运行工具时会说明能完成的部分与验证缺口。
+全量治理目录已从 `all-code-reviews/` 更名为 `all-code-reviews-kills/`，技能名保持 `all-code-reviews-kills`。同步工具会就地更新旧目录，避免重复安装。建议与 `code-review/` 同级安装，以复用其审查指南。
 
 ### 独立使用示例
 
@@ -128,13 +136,15 @@ $git-handle 查明误删文件在工作区、暂存区和提交中的状态，�
 
 ## 工作流回归验证
 
+使用支持技能目录校验的 Claude Code（v2.1.233 及以上）时，在本仓库根目录运行 `claude plugin validate --strict .`。在目标项目验证时，将路径换成 `.claude/skills`。
+
 在仓库根目录运行 `python -B -m unittest discover -s tests -v`。使用 Python 3.12+、PyYAML 和 Git，在临时目录中验证安装、备份、恢复、技能路由及 Git 审查范围，不会更新用户技能。TypeScript 场景使用本机 `tsc`，也可通过环境变量 `TSC_JS` 指定已安装的 `typescript/bin/tsc` 路径并用 Node 执行。缺少编译器时该场景显示跳过。
 
 ## 审查参考资料
 
 - [通用前端审查清单](code-review/references/frontend-checklist.md) 涵盖 Angular、Svelte、JavaScript、安全、合规和性能。
 - 专项指南包括 [React 19](code-review/references/react-review.md)、[Vue 3](code-review/references/vue-review.md)、[TypeScript](code-review/references/typescript-review.md) 和 [CSS / Less / Sass](code-review/references/css-review.md)。
-- [全量扫描手册](all-code-reviews/references/legacy-scan-playbook.md) 和[分级修复手册](all-code-reviews/references/remediation-playbook.md) 说明范围、统计、分批验证与回滚方法。
+- [全量扫描手册](all-code-reviews-kills/references/legacy-scan-playbook.md) 和[分级修复手册](all-code-reviews-kills/references/remediation-playbook.md) 说明范围、统计、分批验证与回滚方法。
 
 ## 许可证
 

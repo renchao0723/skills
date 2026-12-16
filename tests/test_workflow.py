@@ -15,6 +15,27 @@ from scripts.sync_skills import ROOT, skill_name
 
 
 class BundleTests(unittest.TestCase):
+    def test_portable_skill_metadata_and_markdown_body(self):
+        for source in ROOT.glob("*/SKILL.md"):
+            with self.subTest(skill=source.parent.name):
+                text = source.read_text(encoding="utf-8")
+                self.assertTrue(text.startswith("---\n"))
+                header, delimiter, body = text[4:].partition("\n---\n")
+                self.assertTrue(delimiter)
+                fields = yaml.safe_load(header)
+                self.assertIsInstance(fields, dict)
+                self.assertLessEqual(set(fields), {"name", "description", "license",
+                                                   "compatibility", "metadata", "allowed-tools"})
+                self.assertEqual(fields["name"], source.parent.name)
+                self.assertLessEqual(len(fields["name"]), 64)
+                description = fields["description"]
+                self.assertIsInstance(description, str)
+                self.assertTrue(description.strip())
+                self.assertLessEqual(len(description), 1024)
+                self.assertNotRegex(description, r"[<>]")
+                # A tool grant after the YAML delimiter would be ordinary prose.
+                self.assertTrue(body.lstrip().startswith("# "))
+
     def test_specialists_resolve_and_readme_uses_the_same_names(self):
         names = {}
         for source in ROOT.glob("*/SKILL.md"):

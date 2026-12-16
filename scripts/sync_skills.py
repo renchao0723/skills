@@ -77,6 +77,8 @@ def compare(root, target):
         seen.add(name)
         # Older manual installs used the directory name instead of the skill name.
         candidates = {target / source.name, target / name}
+        if name == "all-code-reviews-kills":
+            candidates.add(target / "all-code-reviews")
         for path in candidates:
             reject_link(path)
         installed = [path for path in candidates if path.exists()]

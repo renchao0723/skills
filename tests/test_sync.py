@@ -58,6 +58,19 @@ class SyncTests(unittest.TestCase):
         self.assertEqual(sync.compare(self.root, self.target)[1], [])
         self.assertIsNone(sync.install(self.target, []))
 
+    def test_audit_directory_rename_updates_legacy_install_in_place(self):
+        name = "all-code-reviews-kills"
+        source = write_skill(self.root, name, name, "new")
+        old = write_skill(self.target, "all-code-reviews", name, "old")
+        _, changes = sync.compare(self.root, self.target)
+        sync.install(self.target, changes)
+        self.assertEqual(sync.manifest(old), sync.manifest(source))
+        self.assertFalse((self.target / name).exists())
+        self.assertEqual(sync.compare(self.root, self.target)[1], [])
+        write_skill(self.target, name, name, "duplicate")
+        with self.assertRaisesRegex(ValueError, "Duplicate installation"):
+            sync.compare(self.root, self.target)
+
     def test_refuses_duplicate_installations_and_wrong_names(self):
         write_skill(self.target, "audit-name", "audit-name", "old")
         write_skill(self.target, "audit", "audit-name", "old")
