@@ -1,6 +1,6 @@
 # 前端开发 Skills
 
-面向 AI 编程助手的前端研发技能集合，共 **15 个 Skills**。使用 `frontend-ai-workflow` 组织多阶段交付，也可以直接选择一个专项技能完成手头任务。
+面向 AI 编程助手的前端研发技能集合，共 **16 个 Skills**。使用 `frontend-ai-workflow` 组织多阶段交付，也可以直接选择一个专项技能完成手头任务。
 
 ## 选择技能
 
@@ -21,6 +21,7 @@
 | 盘点和治理全项目存量问题 | [all-code-reviews-kills](all-code-reviews-kills/SKILL.md) | P0–P3 清单与经确认后的分批修复 |
 | 起草提交信息或提交改动 | [git-commit](git-commit/SKILL.md) | 匹配仓库风格的提交信息与选择性提交 |
 | 恢复代码、撤销合并或处理分支 | [git-handle](git-handle/SKILL.md) | 诊断、操作方案、必要备份与结果验证 |
+| 复盘与 AI 协作中的重复工作和返工 | [upskill](upskill/SKILL.md) | 按返工成本排序的改进建议、证据和实施规模，选定后再落地 |
 
 ## 如何配合使用
 
@@ -47,9 +48,9 @@
 
 ## 技能格式
 
-各技能遵循 [Agent Skills 规范](https://agentskills.io/specification) 和 [Claude Code 的技能说明](https://code.claude.com/docs/en/skills)。目录名与 YAML 中的 `name` 一致，`description` 说明技能的用途与触发场景。两个 `---` 之间是 YAML 元数据，其后是 Markdown 正文。
+各技能以 [Agent Skills 规范](https://agentskills.io/specification) 为基础。目录名与 YAML 中的 `name` 一致，`description` 说明技能的用途与触发场景。两个 `---` 之间是 YAML 元数据，其后是 Markdown 正文。`upskill` 使用 [Claude Code 的调用控制字段](https://code.claude.com/docs/en/skills#control-who-invokes-a-skill) `disable-model-invocation: true`，在 Claude Code 中只能由用户手动调用。
 
-正文参考 [code-review 的结构](code-review/SKILL.md#when-to-use-this-skill)，依次写双语标题、简要说明、使用场景、硬性安全规则和分阶段流程。示例和资源按需添加。这是本仓库的排版约定。Claude Code 中的 `allowed-tools` 会预先批准工具调用，本仓库只在正文说明工具用途，保留正常的权限检查。
+常规技能正文参考 [code-review 的结构](code-review/SKILL.md#when-to-use-this-skill)，依次写双语标题、简要说明、使用场景、硬性安全规则和分阶段流程。示例和资源按需添加。`upskill` 保留英文原文和九步复盘流程。Claude Code 中的 `allowed-tools` 会预先批准工具调用，本仓库只在正文说明工具用途，保留正常的权限检查。
 
 ## 安装与使用
 
@@ -106,6 +107,17 @@ Copy-Item -LiteralPath './e2e-testing' -Destination $destination -Recurse
 | `e2e-testing` | `$e2e-testing` 用现有浏览器测试框架验证订单筛选、分页和失败重试，只运行本地测试环境。 |
 | `release-check` | `$release-check` 检查当前候选版本发布到预发布环境的条件，区分失败和缺少证据，不执行部署。 |
 | `release-notes` | `$release-notes` 比较 v1.4.0 和 v1.5.0，给商家写一份订单模块更新公告，列出需要调整的操作，只给草稿。 |
+| `upskill` | `$upskill` 复盘当前项目的 AI 协作记录，找出反复纠正和手动重复的步骤，按返工成本列出改进建议，等我选定后再实施。 |
+
+### 用 upskill 复盘项目协作
+
+在目标项目中手动调用 `/upskill`（Claude Code）或 `$upskill`（Codex）。常规开发流程不会自动启动复盘。安装时保留整个 `upskill/` 目录，包括[会话来源与项目匹配规则](upskill/sources.md)和[会话阅读指引](upskill/reader-brief.md)。
+
+1. **核对证据**。结合当前项目可用的历史会话、Git 提交、PR 和 CI 记录，统计反复追问、纠正、补救提交和失败运行。历史不完整时，报告会说明缺失来源和可核实的范围。
+2. **选择改进项**。报告按返工成本排列编号建议，列出证据和实施规模，优先考虑已有工具、自动检查、钩子、脚本或文档约定。频繁执行且一直顺利的操作不计为返工。
+3. **按编号实施**。例如回复“只实现第 2 项，验证正常情况和应拦截的情况”。后续复盘会对比实施前后的问题次数，评估改进是否有效。
+
+**隐私与本地文件**。复盘会读取项目相关的历史会话。技能要求写入前脱敏，不向外部服务发送会话历史。工作文件保存在项目根目录的 `.upskill/`，通过 `.git/info/exclude` 排除，复盘笔记位于 `.upskill/notes.md`。
 
 ### 完整功能开发
 

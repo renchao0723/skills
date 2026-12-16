@@ -24,8 +24,12 @@ class BundleTests(unittest.TestCase):
                 self.assertTrue(delimiter)
                 fields = yaml.safe_load(header)
                 self.assertIsInstance(fields, dict)
-                self.assertLessEqual(set(fields), {"name", "description", "license",
-                                                   "compatibility", "metadata", "allowed-tools"})
+                allowed = {"name", "description", "license", "compatibility", "metadata", "allowed-tools"}
+                if source.parent.name == "upskill":
+                    # Claude Code must not start a session-history review implicitly.
+                    allowed.add("disable-model-invocation")
+                    self.assertIs(fields.get("disable-model-invocation"), True)
+                self.assertLessEqual(set(fields), allowed)
                 self.assertEqual(fields["name"], source.parent.name)
                 self.assertLessEqual(len(fields["name"]), 64)
                 description = fields["description"]
