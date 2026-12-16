@@ -1,43 +1,35 @@
 ---
 name: git-commit
-description: 起草清晰简洁的 git commit message，匹配仓库已有风格。当被要求提交更改、准备 commit 或起草 commit message 时使用。
+description: 根据 Git 差异和仓库风格起草提交信息、选择性暂存或创建本地提交。仅在明确要求暂存或提交时执行相应操作。
 ---
 
-allowedTools:
-- read_file
-- grep_search
-- glob
-- run_shell_command
+# 提交信息与选择性提交
 
-# Commit Message
+## 先确定终点
 
-通过分析 diff 并匹配仓库已有风格，生成高质量的 git commit message。
+| 请求 | 执行范围 |
+| --- | --- |
+| 起草、建议或准备提交信息 | 只读差异和历史，输出草稿即结束，禁止暂存或提交 |
+| 仅暂存 | 只暂存明确指定的改动，核对后结束，不创建提交 |
+| 提交暂存区 | 只使用用户指定的现有索引内容，不再次添加文件 |
+| 提交本次改动 | 只选择明确属于本次请求的内容，核对后创建本地提交 |
+
+开发、修复、治理和审查授权均不自动包含暂存或提交。推送、合并或修改历史需要相应的明确请求。
 
 ## 工作流程
 
 ### 1. 收集上下文
 
-运行以下命令（合并为一次调用以节省步骤）：
-
-```bash
-git status && git diff HEAD && git log --oneline -n 20
-```
-
-- `git status` - 区分请求的更改与预先存在的工作；检测 detached HEAD、进行中的 merge/rebase/cherry-pick
-- `git diff HEAD` - 查看跟踪文件的所有更改；当只关注已暂存的更改时使用 `git diff --staged`
-- `git log --oneline -n 20` - 学习仓库的 commit message 风格（subject 格式、scope 前缀、详细程度、签名行、时态等）
-- 注意当前分支名 - 通常暗示更改的目的
-
-对于未跟踪文件，直接打开并阅读每个文件后再判断（它们不会出现在 `git diff` 中）。
+用 `git status --short --branch --untracked-files=all`、`git diff --cached --` 和 `git diff --` 分别记录已有索引和工作区内容。按需查看 `git log --oneline -n 20` 以匹配历史风格。仅读取请求范围内的未跟踪文件。仅看暂存区时用 `git show :路径` 核对内容。
 
 ### 2. 选择性暂存
 
-- 只暂存属于请求更改的路径
-- 对每个文件使用针对性的 `git add <path>` - 当存在无关更改时，禁止使用 `git add -A` 或 `git add .`
+- 仅起草或只提交现有暂存区时跳过本节。先确认原有暂存内容是否属于目标，保留无关的暂存和未暂存改动，禁止自动取消暂存、stash 或重置。
+- 仅对整份文件都在范围内的路径使用 `git add -- <path>`。同文件混合改动时只选择目标变更块。无法安全分离时保留现场并说明冲突，禁止用整文件暂存代替部分选择。
 - 绝不暂存未审查内容的文件
 - **绝不暂存密钥文件**（`.env`、私钥、凭证、token 文件）- 警告用户并排除
 - 排除构建产物、调试临时文件和无关更改
-- 提交前用 `git diff --cached --name-status` 验证 - 取消暂存不属于本次提交的内容
+- 复查 `git diff --cached --name-status` 及实际差异，确认只增加预期内容。仅暂存时报告变化后结束。
 
 ### 3. 起草 Message
 
@@ -56,9 +48,9 @@ git status && git diff HEAD && git log --oneline -n 20
 
 ### 4. 提交
 
-- 使用完整 message 创建 commit
+- 仅在用户要求提交时执行。全部暂存内容均在授权范围内时使用完整 message 提交。存在其他已暂存文件且目标路径的全部工作区内容都已授权并经核对时，可用 `git commit --only -m "subject" -- <paths>` 保留其他路径的暂存状态。该命令取工作区内容，禁止用于只提交部分变更块或仅提交现有暂存版本。无法隔离时停止提交并说明原因。
 - 如果没有暂存内容或无需提交，跳过并报告 - 绝不使用 `--allow-empty`
-- 提交后用 `git status` 确认成功
+- 提交后用 `git show --stat HEAD` 核对结果，对照操作前的 `git status`、暂存及未暂存差异，确认未涉及的内容仍然保留。
 - 如果 commit 失败，未经询问不得自行解决
 
 ## 安全规则（硬约束）

@@ -15,6 +15,8 @@ allowed-tools:
 
 ## 硬性安全规则
 
+仅询问原因、方案或预览时保持只读。仅执行用户指定的 Git 操作，授权开发、治理或修复不包含分支切换、暂存、提交、打标签、推送、合并或部署。先分别核对工作区、暂存区和未跟踪文件。保留无关内容，记录 HEAD 无法备份未提交改动。明确要求起草、暂存或提交时按 `git-commit` 的范围执行。
+
 1. **破坏性操作必须先确认**：`reset --hard`、`rebase`、`push --force`、`clean`、`checkout -- .` 等会丢失代码的操作，执行前必须向用户展示影响范围并获得确认。
 2. **操作前先备份**：任何可能丢失提交的操作前，先记录当前 HEAD（`git rev-parse HEAD`）或创建备份分支 `git branch backup/$(date +%s)`，让操作可回退。
 3. **禁止未确认的 force push**：`--force` / `--force-with-lease` 必须用户明确要求才能执行；推荐 `--force-with-lease`。

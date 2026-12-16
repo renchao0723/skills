@@ -19,10 +19,11 @@ node_modules/  dist/  build/  out/  .next/  .nuxt/  coverage/
 public/vendor/  *.min.js  *.bundle.js  pnpm-lock.yaml  package-lock.json
 ```
 
-- 用 `git ls-files` 作为权威文件清单（自动排除未跟踪与 gitignore 内容）：
+- 核对目标版本。工作区全量扫描时分别列出跟踪文件与未忽略的新文件，检查文件是否仍存在，排除生成物。仅扫描提交时使用目标提交的文件清单。
 
 ```bash
-git ls-files '*.ts' '*.tsx' '*.js' '*.jsx' '*.vue' '*.css' '*.scss' '*.less' | Measure-Object -Line
+git ls-files --cached
+git ls-files --others --exclude-standard
 ```
 
 - 只扫**源码目录**（`src/`、`app/`、`pages/`、`components/`）；配置文件单独看
@@ -30,23 +31,23 @@ git ls-files '*.ts' '*.tsx' '*.js' '*.jsx' '*.vue' '*.css' '*.scss' '*.less' | M
 
 ## 2. 工具扫描
 
-存在配置才跑，没配置的记录为「未配置」：
+以下仅示意检查参数。使用项目已安装的工具和现有配置，避免自动下载。只读扫描使用标准输出，网络操作遵循环境授权。
 
 ```bash
 # 全量 lint，输出 JSON 便于统计（也可加 -f unix 便于阅读）
-npx eslint . --no-fix -f json -o eslint-report.json
+eslint . --no-fix -f json
 
 # 只看错误数（快速判断严重度）
-npx eslint . --no-fix --quiet -f stylish
+eslint . --no-fix --quiet -f stylish
 
 # 类型检查
-npx tsc --noEmit
+tsc --noEmit
 
 # 样式
-npx stylelint "src/**/*.{css,scss,less}" -f json -o stylelint-report.json
+stylelint "src/**/*.{css,scss,less}" -f json
 
 # 依赖漏洞
-npm audit --json > audit-report.json
+npm audit --json
 ```
 
 处理要点：
@@ -121,7 +122,7 @@ npm audit --json > audit-report.json
 
 ## 5. 扫描结果记录格式
 
-扫描阶段只产出数据文件，不产出结论。建议中间产物：
+扫描阶段在回复中汇总脱敏证据，分级复核后再给结论。仅在用户要求保存中间数据时按约定位置写入，示例目录如下。
 
 ```
 audit/
