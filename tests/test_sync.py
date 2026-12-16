@@ -37,8 +37,10 @@ class SyncTests(unittest.TestCase):
         self.assertFalse(self.target.parent.exists())
         subprocess.run(cmd + ["--apply"], check=True, capture_output=True)
         result = subprocess.run(cmd + ["--check"], check=True, capture_output=True)
-        self.assertIn(b"13/13", result.stdout)
-        self.assertEqual(len(list(self.target.glob("*/SKILL.md"))), 13)
+        expected = {path.parent.name for path in sync.ROOT.glob("*/SKILL.md")}
+        installed = {path.parent.name for path in self.target.glob("*/SKILL.md")}
+        self.assertEqual(installed, expected)
+        self.assertIn(f"{len(expected)}/{len(expected)} skills match".encode(), result.stdout)
 
     def test_legacy_alias_backup_and_idempotence(self):
         old = write_skill(self.target, "audit-name", "audit-name", "old")

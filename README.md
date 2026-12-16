@@ -1,6 +1,6 @@
 # 前端开发 Skills
 
-面向 AI 编程助手的前端研发技能集合，共 **13 个 Skills**。使用 `frontend-ai-workflow` 组织多阶段交付，也可以直接选择一个专项技能完成手头任务。
+面向 AI 编程助手的前端研发技能集合，共 **15 个 Skills**。使用 `frontend-ai-workflow` 组织多阶段交付，也可以直接选择一个专项技能完成手头任务。
 
 ## 选择技能
 
@@ -11,10 +11,12 @@
 | 建立或维护工程约定 | [project-rules](project-rules/SKILL.md) | 有依据的项目指引、编辑器规则或检查配置 |
 | 梳理 PRD 与验收条件 | [requirement-analysis](requirement-analysis/SKILL.md) | 页面状态、业务分支、接口依赖和可测试场景 |
 | 排查白屏、竞态或失败用例 | [frontend-debug](frontend-debug/SKILL.md) | 复现、根因证据、按授权修复与回归验证 |
+| 定位前端性能瓶颈并验证优化效果 | [performance-optimization](performance-optimization/SKILL.md) | 可复现的基线、瓶颈证据、前后指标与回归结果 |
 | 根据设计稿或截图实现页面 | [design-to-code](design-to-code/SKILL.md) | 组件复用、布局与交互、实际预览差异 |
 | 对接或调整接口 | [api-integration](api-integration/SKILL.md) | 契约与字段映射、类型、请求、Mock 和联调结果 |
 | 验证完整浏览器流程 | [e2e-testing](e2e-testing/SKILL.md) | 验收用例、执行结果与失败证据 |
 | 判断候选版本是否具备发布条件 | [release-check](release-check/SKILL.md) | 版本对应的检查矩阵、阻塞项和发布建议 |
+| 撰写发布说明或更新 CHANGELOG | [release-notes](release-notes/SKILL.md) | 面向目标读者的版本变化、兼容性与升级说明 |
 | 审查本次改动或 PR | [code-review](code-review/SKILL.md) | 问题位置、证据、修复建议与合入结论 |
 | 盘点和治理全项目存量问题 | [all-code-reviews-kills](all-code-reviews/SKILL.md) | P0–P3 清单与经确认后的分批修复 |
 | 起草提交信息或提交改动 | [git-commit](git-commit/SKILL.md) | 匹配仓库风格的提交信息与选择性提交 |
@@ -49,8 +51,8 @@
 
 | 使用方式 | 复制哪些目录 |
 | --- | --- |
-| 独立使用 | 复制对应技能目录即可，新建的 8 个专项技能均可独立使用 |
-| 完整流程 | 将本仓库 13 个技能目录复制到同一级目录 |
+| 独立使用 | 复制所需技能目录并保留其中的资源文件 |
+| 完整流程 | 将本仓库全部技能目录复制到同一级目录 |
 | 最小安装 | 只复制 `frontend-ai-workflow/` 也可使用核心分层开发与单测指南，专项能力按已安装项和实际工具执行 |
 
 ### 整套安装与更新
@@ -90,10 +92,12 @@ Copy-Item -LiteralPath './e2e-testing' -Destination $destination -Recurse
 | `project-rules` | `$project-rules` 根据已有配置和代码更新根目录 AGENTS.md，保留子目录规则，暂不改 lint 配置。 |
 | `requirement-analysis` | `$requirement-analysis` 拆解订单状态筛选需求，明确分页重置、快速切换、空态和失败恢复的验收条件。 |
 | `frontend-debug` | `$frontend-debug` 复现订单筛选时旧响应覆盖新列表的问题，最小修复并补回归测试，连续完成。 |
+| `performance-optimization` | `$performance-optimization` 定位订单列表切换筛选时的卡顿，优化后用相同数据量复测点击到列表绘制完成的耗时，并验证筛选结果。 |
 | `design-to-code` | `$design-to-code` 根据我提供的设计稿还原订单页，复用项目组件，核对桌面布局和键盘交互。 |
 | `api-integration` | `$api-integration` 按接口文档接入订单列表，核对页码和时间单位，分别报告 Mock 测试与真实联调状态。 |
 | `e2e-testing` | `$e2e-testing` 用现有浏览器测试框架验证订单筛选、分页和失败重试，只运行本地测试环境。 |
 | `release-check` | `$release-check` 检查当前候选版本发布到预发布环境的条件，区分失败和缺少证据，不执行部署。 |
+| `release-notes` | `$release-notes` 比较 v1.4.0 和 v1.5.0，给商家写一份订单模块更新公告，列出需要调整的操作，只给草稿。 |
 
 ### 完整功能开发
 

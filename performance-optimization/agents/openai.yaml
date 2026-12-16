@@ -1,0 +1,3 @@
+interface:
+  display_name: "前端性能优化"
+  short_description: "测量加载和交互性能，定位瓶颈，按需优化并复测收益与回归"
