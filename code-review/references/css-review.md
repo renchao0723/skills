@@ -1,162 +1,289 @@
 # CSS / Less / Sass 审查指南
 
-审查样式代码时按主题逐项核对。严重度标签：🔴 [must-fix] 阻塞合并；🟡 [important] 应当修复；🟢 [nit] 可选优化。
+先核对目标页面、组件库、构建工具、Stylelint 规则和支持的浏览器。沿变更定位到具体 DOM、命中的声明及用户操作。按 [SKILL.md](../SKILL.md) 定级，区分实际故障、项目规范与可选优化。
 
-## 目录
+🔴 [must-fix] 阻塞合并 · 🟡 [important] 应当修复 · 🟢 [nit] 可选优化
 
-1. 选择器与优先级
-2. 布局（Flex / Grid / 定位）
-3. 响应式与适配
-4. 代码组织与可维护性
-5. Less / Sass 工程化
-6. CSS 变量与设计令牌
-7. 性能
-8. 可访问性（a11y）
-9. 安全覆盖与泄漏
-10. 现代特性与兼容
-11. CSS-in-JS / Tailwind / 原子化 CSS
-12. 常见审查资源
+## 按问题查找
 
-## 1. 选择器与优先级
+| 现象 | 优先检查 |
+| --- | --- |
+| 样式没生效，别的页面却变了 | [层叠与作用域](#1-层叠与作用域) · [主题与变量](#4-主题与变量) |
+| 长文本撑破布局、弹窗被遮住 | [布局与定位](#2-布局与定位) · [响应式与移动端](#3-响应式与移动端) |
+| 编译后有差异、生产环境缺样式 | [Sass 与 Less](#5-sass-与-less) · [CSS Modules 与工具链](#6-css-modules-与工具链) |
+| 键盘焦点丢失、滚动卡顿 | [可访问性](#7-可访问性) · [性能与兼容](#8-性能与兼容) |
+| 准备提交意见 | [回归验证](#9-回归验证) · [官方资料](#官方资料) |
 
-- 🟡 [important] `!important` 滥用（同一文件 > 3 处即超标）；应通过提高特异性或调整层叠顺序解决
-- 🟡 [important] 选择器嵌套过深（> 3 层），特异性虚高且脆弱；用 BEM 等命名约定替代
-- 🟡 [important] ID 选择器用于样式（特异性过高难以覆盖）；ID 只用于锚点与 JS 钩子
-- 🟡 [important] 行内样式 `style="..."` 覆盖组件样式（无法被媒体查询/伪类覆盖，优先级失控）
-- 🟢 [nit] 通配符 `*` 与标签选择器用于非 reset 场景（性能与范围失控）
-- 🟢 [nit] 属性选择器未加引号（`[data-id=foo]` 合法但可读性差）
-- 🟡 [important] 选择器命名与 DOM 结构强耦合（`.header .nav li a`），结构调整即失效
-- 🟢 [nit] 未用 `:is()` / `:where()` 简化选择器（`where` 特异性为 0，适合可被覆盖的默认样式）
+示例是独立片段。验证布局时在目标浏览器中查看实际几何尺寸和计算样式，DOM 模拟环境无法可靠测量换行、遮挡与滚动。
 
-## 2. 布局（Flex / Grid / 定位）
+## 1. 层叠与作用域
 
-- 🟡 [important] flex 子项未处理 `min-width: auto` 导致内容溢出容器（`min-width: 0` 或 `overflow: hidden`）
-- 🟡 [important] `flex: 1` 与 `flex: auto`（基准值不同）误用导致分配异常；理解 `flex-basis` 语义
-- 🟡 [important] 未定义 `flex-direction` 依赖默认值（隐式行为，可读性差）
-- 🟡 [important] Grid 布局中未定义 `grid-template-columns` 直接用 `span`（隐式列数不可控）
-- 🟡 [important] 绝对定位元素未考虑父容器 `position` 上下文（相对意外的祖先定位）
-- 🟢 [nit] 用 margin/padding 手动居中代替 flex/grid 对齐（`place-items: center`）
-- 🟡 [important] 固定宽高（`width: 300px`）导致内容溢出或大量留白；优先 `min-width`/`max-width` 弹性布局
-- 🟢 [nit] 未用 `gap` 控制间距而用 margin 手动计算（flex/grid 的 gap 更干净）
-- 🟡 [important] 高度塌陷：子元素浮动后父容器未清除浮动（现代布局优先 flex/grid，无需浮动）
+### 选择器更具体，为什么仍然被覆盖
 
-## 3. 响应式与适配
+🟡 [important] 在开发者工具选中目标元素，强制触发相应的 hover、focus 或 disabled 状态。先查选择器匹配、媒体条件和样式加载，再按来源、重要性、层、特异性与顺序定位胜出声明。
 
-- 🟡 [important] 未设 viewport meta（移动端缩放异常）；`width=device-width, initial-scale=1`
-- 🟡 [important] 断点未收敛为统一变量（多处硬编码 `@media (max-width: 768px)` 漂移）
-- 🟡 [important] 媒体查询写死 px 而非跟随设计稿断点体系
-- 🟢 [nit] 未用 `clamp()` / `min()` / `max()` 做流式尺寸（vw/vh 场景）
-- 🟡 [important] 固定定位元素未考虑移动端安全区域（刘海屏 `env(safe-area-inset-*)`）
-- 🟢 [nit] 横竖屏切换未适配（`@media (orientation: landscape)` 场景缺失）
-- 🟡 [important] 隐藏元素用 `opacity: 0` / `visibility: hidden` 却仍占位或可交互（应 `display: none` 或 `pointer-events: none`）
-- 🟢 [nit] rem/vw 方案未统一（团队应约定根字号与换算方式）
+```css
+@layer library, app;
 
-## 4. 代码组织与可维护性
+@layer library {
+  .dialog .action { color: navy; }
+}
 
-- 🟡 [important] 魔法数字泛滥（`margin: 13px`、`color: #3a7bd5`）未提为变量
-- 🟡 [important] 重复颜色/间距值未抽象（同色值出现 3 次以上应入变量表）
-- 🟢 [nit] 死样式：选择器无对应 DOM 或被后续规则完全覆盖
-- 🟢 [nit] 样式文件未按组件/页面拆分（单文件 > 500 行难维护）
-- 🟢 [nit] 注释缺失：复杂 hack（如清除浮动、z-index 层级约定）无说明
-- 🟡 [important] 选择器命名无语义（`.red`、`.big`）或过度具体（`.box1-left-top`）
-- 🟢 [nit] CSS 文件中混用中文/英文注释不统一（团队约定）
-- 🟢 [nit] 未用 Stylelint 等工具强制规范（应作为 CI 必备项）
+@layer app {
+  :where(.dialog) .action { color: green; }
+}
+```
 
-## 5. Less / Sass 工程化
+**验证** · 在 `.dialog` 内放一个 `.action`。同一来源、普通声明下，后面的 app 层胜出，即便 library 内的选择器更具体。再加入未分层的普通规则 `.action { color: purple; }`，未分层规则胜出。对同一来源的 `!important` 声明，层的优先次序反转。
 
-- 🟡 [important] `@import` 已废弃（Sass 用 `@use` / `@forward`；Less 用 `@import (reference)` 按需）
-- 🟡 [important] 全局变量污染（Sass 模块化后 `@use` 仍依赖全局 `$var` 隐式可用）
-- 🟡 [important] 嵌套超过 3 层（编译后选择器过长，特异性失控）
-- 🟡 [important] `@extend` 滥用（生成冗长选择器组，且跨媒体查询失效）；优先 mixin 或占位符
-- 🟢 [nit] mixin 与占位符选择型混乱：需要参数用 mixin，纯复用用 `%placeholder`
-- 🟡 [important] Sass 中除法用 `/`（已废弃，用 `math.div()`）；Less 中用 `percentage()` 等函数未统一
-- 🟢 [nit] 条件语句用 `@if` 编译期分支过多（应在 JS/构建层处理特性开关）
-- 🟢 [nit] mixin 无默认参数或参数名无语义
-- 🟡 [important] 循环生成选择器导致产物膨胀（`@each` 生成大量无用类）
-- 🟢 [nit] 颜色函数用 `darken()`/`lighten()` 而非 `color.adjust()`（新 API 语义更明确）
-- 🟢 [nit] 未利用 Sass 模块系统拆分（`@use 'src/variables' as *` 命名空间丢失）
+- `:where(...)` 自身的特异性为零。`:is()`、`:not()` 和 `:has()` 按参数列表中最高的特异性计算，混入 ID 可能抬高整条规则的权重。
+- 行内普通样式可能压过样式表中的普通声明。动态值可传给 CSS 自定义属性，让断点、禁用态和主题继续由样式表管理。
+- 检查 `!important` 的覆盖对象、来源和项目规则。只有在实际覆盖失控或违反明确规范时才按问题上报。避免机械增加选择器权重。
 
-## 6. CSS 变量与设计令牌
+### 同一个按钮影响其他页面
 
-- 🟢 [nit] 未用 CSS 自定义属性（`--color-primary`）统一主题；仍用 Sass 变量双轨维护
-- 🟡 [important] CSS 变量未提供 fallback（`var(--primary)` 在变量缺失时无值；应 `var(--primary, #1890ff)`）
-- 🟢 [nit] CSS 变量作用域过宽（定义在 `:root` 但仅一处使用）；或过窄导致无法主题化
-- 🟢 [nit] 主题切换方案未用 `data-theme` 属性 + 变量重定义（硬编码深色模式样式）
-- 🟡 [important] 动态修改 CSS 变量触发全量重排（`document.documentElement.style.setProperty` 高频调用）
-- 🟢 [nit] `@property`（CSS Houdini）未用于需要动画的自定义属性（默认不插值）
+```css
+/* ❌ 在页面包里覆盖所有组件的同名按钮 */
+.button { min-inline-size: 12rem; }
 
-## 7. 性能
+/* ✅ 限定在订单页的操作区 */
+.order-actions > .button { min-inline-size: 12rem; }
+```
 
-- 🟡 [important] `@import` 链式引入 CSS 文件（串行加载阻塞渲染）；构建时合并
-- 🟡 [important] 触发重排的属性（`top`/`left`/`width`/`height`）用于动画；应改 `transform`/`opacity`（GPU 合成）
-- 🟡 [important] 动画未用 `will-change` 且性能敏感（滚动卡顿场景）；但 `will-change` 滥用也耗显存
-- 🟢 [nit] 通配选择器 `*` + 复杂伪类（`:not()`）在大型 DOM 上性能差
-- 🟢 [nit] 未压缩的图片作为背景（大图未转 WebP/AVIF）
-- 🟢 [nit] 字体文件未用 `font-display: swap` 或未做中文子集化（中文 webfont 体积爆炸）
-- 🟢 [nit] `backdrop-filter` / `filter: blur()` 在移动端大量使用（GPU 压力）
-- 🟢 [nit] 关键 CSS 未内联（首屏阻塞）；非关键 CSS 未异步加载
-- 🟡 [important] 未用 `content-visibility: auto` 优化长列表渲染（现代浏览器）
+检查懒加载页面访问前后的样式顺序、全局 reset、命名冲突和弹层挂载位置。优先使用组件库公开的主题变量或插槽。确需依赖内部类名时，记录适用版本和覆盖范围。
 
-## 8. 可访问性（a11y）
+## 2. 布局与定位
 
-- 🔴 [must-fix] 仅用颜色传达信息（色盲用户无法区分）；加图标或文字辅助
-- 🟡 [important] 文本对比度不足（WCAG AA 要求 4.5:1）；用工具检测
-- 🟡 [important] 去除 `:focus` 轮廓（`outline: none`）且未提供替代焦点样式 → 键盘用户迷失
-- 🟡 [important] 点击目标过小（< 24×24px，移动端建议 44×44px）
-- 🟢 [nit] `font-size` 用 px 写死导致浏览器缩放/用户偏好失效（优先 rem）
-- 🟡 [important] 用 `visibility`/`opacity` 隐藏内容但仍被读屏软件朗读（应 `aria-hidden` 配合）
-- 🟢 [nit] 强制 `user-select: none` 阻止用户复制正文
-- 🟢 [nit] 未用 `prefers-reduced-motion` 尊重用户减弱动画偏好（前庭障碍人群）
+### Flex 子项遇到超长文本
 
-## 9. 安全覆盖与泄漏
+🟡 [important] 将一行内容替换为连续长字符串，再缩窄父容器。沿祖先链找到拒绝收缩的 flex 子项。省略号要加在实际承载文本的盒子上。
 
-- 🟡 [important] 样式全局污染：未加作用域的类名（如 `.title`、`.btn`）覆盖了第三方组件库样式
-- 🟡 [important] 深度选择器（`::v-deep` / `:deep()` / `>>>`）滥用修改组件库内部样式（升级即失效）
-- 🟡 [important] 第三方组件库样式被全局覆盖但无注释说明版本依赖
-- 🟢 [nit] CSS Modules / scoped 样式中通过 `:global` 大量逃逸（作用域形同虚设）
-- 🟡 [important] `position: fixed` 元素未考虑 transform 祖先（transform 会改变 fixed 的包含块）
-- 🟢 [nit] z-index 魔法数字（应收敛为层级常量表）
-- 🟢 [nit] 全局 reset 与组件库默认样式冲突（重复定义 box-sizing 等）
+```css
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
 
-## 10. 现代特性与兼容
+.toolbar__title {
+  flex: 1 1 0;
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 
-- 🟢 [nit] 未用 `:has()` 做父选择（旧浏览器需要 polyfill，评估目标环境）
-- 🟢 [nit] 未用 `aspect-ratio` 固定宽高比（仍用 padding-top hack）
-- 🟢 [nit] 未用 `inset` 简写（`top/right/bottom/left` 四行合一）
-- 🟢 [nit] 逻辑属性未用（`margin-inline-start` 替代 `margin-left`，天然支持 RTL）
-- 🟢 [nit] `gap` 未用于 flex（旧浏览器不支持时的降级缺失）
-- 🟡 [important] 新特性未评估浏览器兼容（`subgrid`、`@container` 查询在旧版浏览器无效）；查询 [caniuse](https://caniuse.com) 并提供降级
-- 🟢 [nit] 未用 `@layer` 管理层叠顺序（新项目推荐，明确优先级层级）
-- 🟢 [nit] 厂商前缀残留（`-webkit-box-shadow` 等现代浏览器已无需）；用 autoprefixer 自动管理
+.toolbar__save { flex: none; }
+```
 
-## 11. CSS-in-JS / Tailwind / 原子化 CSS
+**验证** · 将标题和保存按钮作为工具栏的直接子项。标题可截断但按钮必须留在容器内，完整标题应另有可访问的阅读方式。正文需要完整展示时优先考虑 `overflow-wrap: anywhere`。纵向布局中滚动区被撑开时查 `min-block-size: 0` 和可用高度。
 
-### styled-components / Emotion
+### Grid 轨道与内容溢出
 
-- 🟡 [important] 样式组件定义在渲染函数内（每次渲染生成新组件 → DOM 卸载重挂）；提到组件外
-- 🟡 [important] 基于 props 的大量分支样式（`${p => p.isA ? ... : ...}` 嵌套过深）；拆变体或用 css 变量
-- 🟡 [important] 动态样式值（props 中的随机值/时间戳）导致生成无限样式类（styled-components 运行时膨胀）
-- 🟢 [nit] 运行时 CSS-in-JS 用于 SSR/性能敏感场景未评估零时方案（Linaria / vanilla-extract / Panda）
-- 🟢 [nit] `css` prop 未配 babel 插件（开发体验与产物差异）
+```css
+.workspace {
+  display: grid;
+  grid-template-columns: 12rem minmax(0, 1fr);
+  gap: 1rem;
+}
 
-### Tailwind / 原子化 CSS
+.workspace__main { overflow-wrap: anywhere; }
 
-- 🟡 [important] `className` 超长（> 300 字符）未拆组件或用 `@apply` 提取
-- 🟡 [important] 任意值语法滥用（`w-[347px]`、`text-[#3a7bd5]`）绕过设计令牌；应入 theme 配置
-- 🟡 [important] `!important` 前缀（`!text-red-500`）滥用；应通过层叠顺序或变体解决
-- 🟢 [nit] 响应式前缀顺序可读性差（`md:flex lg:block` 与设计意图不符）；统一 mobile-first 顺序
-- 🟢 [nit] 未用 `safelist` 评估的动态类名（模板字符串拼接类名 purge 后丢失）；改完整类名映射
-- 🟡 [important] 深色模式只用 `dark:` 类而未处理系统级切换（`class` vs `media` 策略选择）
+@media (max-width: 40rem) {
+  .workspace { grid-template-columns: minmax(0, 1fr); }
+}
+```
 
-### 通用（含 CSS Modules）
+`1fr` 的自动最小值可能受最小内容宽度限制。`minmax(0, 1fr)` 允许轨道收缩，轨道内部的表格、图片和代码块仍需单独处理。宽表格可提供可达的局部滚动区。
 
-- 🟢 [nit] 样式与逻辑耦合过紧，无法被纯 CSS 复用（组件库场景需提供独立样式层）
-- 🟡 [important] 运行时样式注入（CSS-in-JS 的 `<style>`）与 CSP `nonce`/`hash` 策略冲突未处理
+| 症状 | 需要核实的条件 |
+| --- | --- |
+| 列宽分配不符 | `flex: auto` 使用内容或指定尺寸作基准。检查 `flex-basis`、剩余空间和最小尺寸。Grid 跨列超出显式轨道时检查隐式列。 |
+| 绝对定位偏移 | 核对实际包含块。定位祖先、transform 等都可能参与，不能只看最近的 DOM 父级。 |
+| fixed 弹窗随页面滚动 | 查祖先的 transform、filter、contain 等是否建立了新的包含块。 |
+| z-index 再大也被遮住 | 沿祖先找层叠上下文和裁剪区域。子级无法靠增大 z-index 跨越祖先层叠上下文。检查顶层 dialog、Portal 或 Teleport 的挂载位置。 |
+| sticky 不吸顶 | 找到最近的滚动机制祖先，检查 inset、滚动距离和父容器的可用高度。 |
+| 浮动内容撑不起父级 | 检查是否需要 `display: flow-root` 建立新的块格式化上下文。 |
 
-## 12. 常见审查资源
+## 3. 响应式与移动端
 
-- MDN CSS 文档（层叠、特异性、逻辑属性）
-- WebAIM 对比度检测工具
-- caniuse.com——特性兼容性查询
-- CSS-Tricks Flexbox / Grid 完全指南
-- WCAG 2.1 快速参考（a11y 审查基准）
+### 工具栏遮住最后一项
+
+```css
+.page {
+  min-block-size: 100vh;
+  min-block-size: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+
+.page__main { flex: 1 0 auto; }
+.page__footer { padding-block-end: calc(1rem + env(safe-area-inset-bottom, 0px)); }
+```
+
+这是页脚随内容移动的方案。若要求底栏始终固定，确保内容区预留实际底栏高度，聚焦最后一个输入框时还能看见输入与错误提示。
+
+- 核对 viewport 设置、地址栏展开与收起、软键盘、横竖屏和安全区。`dvh` 不能保证所有系统键盘行为一致。
+- 在设计断点前后各检查一个宽度，并测试组件放入窄侧栏的情况。断点用 px 本身合法，关注实际布局是否断裂。
+- 需要适配不同书写方向时检查 `margin-inline-start`、`padding-inline` 和 DOM 阅读顺序。纯视觉反转可能让键盘顺序与界面相反。
+
+### 按组件可用宽度切换
+
+```css
+.card-host { container-type: inline-size; }
+.card { display: grid; gap: 1rem; }
+
+@container (min-width: 32rem) {
+  .card { grid-template-columns: 8rem minmax(0, 1fr); }
+}
+```
+
+查询容器应为目标元素的祖先。固定视口，只调整 `.card-host` 的宽度。旧浏览器忽略查询时仍有单列布局，核对图片和标题是否可读。
+
+## 4. 主题与变量
+
+### 自定义属性有回退值，为什么颜色仍然不对
+
+```css
+:root { --action-color: #174ea6; }
+[data-theme="dark"] { --action-color: #b4d0ff; }
+.action { color: var(--action-color, #174ea6); }
+```
+
+- 🟡 [important] 变量缺失时可采用 `var()` 的回退值。若变量已定义为 `16px`，替换后 `color: 16px` 无效，通常会继承文本颜色。回退值不会替你校验类型。
+- 弹窗挂在主题容器之外时，检查自定义属性的继承链。切换浅色、深色和跟随系统三种实际支持的模式，覆盖禁用、悬停与焦点。
+- 🟢 [nit] 依据颜色或间距的语义复用设计令牌。编译阶段常量和运行时主题变量可以共存。需要限定类型、控制继承或插值时再评估 `@property`。
+
+## 5. Sass 与 Less
+
+### 先确认是哪一种导入
+
+| 语法 | 如何判断 |
+| --- | --- |
+| Dart Sass `@import` | 自 1.80.0 起弃用。迁移前查 Sass 实现、构建插件和全局注入。`@use` 提供当前模块的命名空间，`@forward` 对外转发成员。 |
+| Less `@import` | 仍是 Less 的导入机制。`(reference)` 适合引用定义而不直接输出全部样式。替换前确认是否需要被导入文件中的基础样式。 |
+| 原生 CSS `@import` | 检查最终是否保留运行时请求、加载先后和层顺序。构建产物可能已经内联。 |
+
+```scss
+@use "sass:math";
+@use "sass:color";
+
+$gap: 16px;
+$brand: #215ea6;
+
+.panel {
+  padding: math.div($gap, 2);
+  border-color: color.adjust($brand, $lightness: -8%);
+  &__title { margin: 0; }
+}
+```
+
+```less
+@gap: 16px;
+
+.panel {
+  padding: (@gap / 2);
+  &__title { margin: 0; }
+}
+```
+
+**验证** · 使用项目真实配置编译。预期两者都输出 `padding: 8px` 和独立的 `.panel__title`。Sass 数学除法与 CSS 的斜杠分隔符语义不同。Less 运算受版本和 math 配置控制。
+
+- 嵌套、循环和 `@extend` 以生成的选择器和产物体积为准。核对是否意外组合无关选择器、重复输出整套样式或改变断点顺序。
+- 🟢 [nit] 带参数的复用适合 mixin，Sass 中共享规则可考虑占位符。改色函数时对照真实色值及对比度。验证 `@use` 引入的模块是否依赖隐式全局变量。
+
+## 6. CSS Modules 与工具链
+
+- 🟡 [important] **作用域穿透** · 检查 CSS Modules 的 `:global`、Vue 的 `:deep()`、全局 reset 和第三方样式覆盖。比较相邻组件及弹层，确认私有样式没有扩散。
+- 🟡 [important] **CSS-in-JS** · 在渲染函数中创建 styled 组件可能导致重挂。高频动态值可能持续生成新规则，检查样式节点数量与 SSR 注入顺序。核对 CSP、nonce 和框架要求的编译插件。
+- 🟡 [important] **Tailwind 与原子化 CSS** · 按实际版本和扫描源确认生产构建能发现完整类名。注意工作区共享包、模板文件、动态状态、暗色和响应式变体。
+
+```ts
+// ❌ 仅拼接 'text-' + tone + '-700'，扫描器可能找不到完整类名
+const statusClass = {
+  success: 'text-green-700',
+  error: 'text-red-700',
+} as const
+
+export function classFor(status: keyof typeof statusClass) {
+  return statusClass[status]
+}
+```
+
+**验证** · 在生产产物中查找两个选择器，逐个切换状态并查看最终颜色。若类名由后端提供，先收窄到支持的集合。确需补充扫描时区分 Tailwind v3 的 safelist 与 v4 对应版本的 source 配置。
+
+## 7. 可访问性
+
+### 看不见的控件还能按到吗
+
+| 方式 | 布局、交互与辅助技术 |
+| --- | --- |
+| `opacity: 0` | 保留布局，通常仍可点击、聚焦并出现在无障碍树中。 |
+| `pointer-events: none` | 影响指针命中，键盘仍可能聚焦。 |
+| `visibility: hidden` | 保留布局，元素通常无法聚焦并从无障碍树移除。检查后代是否显式改回 visible。 |
+| `display: none` 或普通 `hidden` | 默认不参与布局且不可交互。检查作者样式是否覆盖 hidden 的默认显示规则。 |
+| `inert` | 子树不可交互、不能正常聚焦并从无障碍树移除，仍可见。适合暂时禁用的区域。 |
+| `aria-hidden="true"` | 影响辅助技术暴露，不负责视觉隐藏或阻止聚焦。避免用于可聚焦元素及其祖先。 |
+
+**验证** · 关闭抽屉后用 Tab 和 Shift+Tab 遍历。焦点不应进入隐藏区域。关闭前若焦点位于抽屉内，应让焦点回到合理位置。弹窗打开时还要检查背景控件是否可操作。
+
+### 焦点、颜色和尺寸
+
+```css
+.action:focus-visible {
+  outline: 3px solid currentColor;
+  outline-offset: 3px;
+}
+
+@media (forced-colors: active) {
+  .action:focus-visible { outline-color: Highlight; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .drawer { transition: none; animation: none; }
+}
+```
+
+按产品适用的标准检查。采用 WCAG 2.2 AA 时，注意以下边界。
+
+- 🔴 [must-fix] 关键操作无法用键盘完成，或错误只用颜色表达且没有其他可辨别提示。补充可见文字、关联说明与键盘路径。
+- 🟡 [important] 普通文本对比度至少 4.5∶1，大文本至少 3∶1。大文本通常为不小于 18pt 或加粗 14pt。对识别控件或状态所必需的非文本视觉信息，核实适用的 3∶1 要求及例外。
+- 🟡 [important] 目标尺寸按 24×24 CSS 像素或标准允许的间距等例外判定。测量实际可点击区域，图标本身的尺寸不足以定级。
+- 检查焦点是否清晰、是否被 sticky 元素遮挡。文字放大 200% 时不应丢失内容或功能。一般纵向内容检查 320 CSS 像素宽度下的重排，二维表格等必要布局另评估。
+- 减弱动画后仍需正确完成关闭与清理。检查实现是否只依赖 `transitionend`。px 字号本身不会禁用浏览器页面缩放。
+
+## 8. 性能与兼容
+
+| 现象 | 需要的证据与处理 |
+| --- | --- |
+| 滚动、弹层动画卡顿 | 录制布局、绘制与合成耗时。适合时试用 transform 或 opacity，再验证效果。它们不保证在独立合成层执行。 |
+| 内存随操作增加 | 检查长期 `will-change`、大面积模糊、高频动态规则和离屏图层。仅在测量有收益时保留。 |
+| 首屏文字或图片跳动 | 核对实际字体加载、字形覆盖、回退字体指标及图片宽高比。`font-display: swap` 仍可能发生布局偏移。 |
+| 长页面首次渲染慢 | 评估 `content-visibility: auto` 和占位尺寸，验证页内查找、滚动恢复与读屏行为。它不会减少已创建的 DOM 节点。 |
+| 特定浏览器整块不可用 | 对照项目 Browserslist、运行容器与构建产物。为关键功能保留基础样式，再用 `@supports` 增强。 |
+
+```css
+/* 默认保留文字反馈，支持 :has 时再强调包含错误的分组 */
+.field-error { font-weight: 600; }
+
+@supports selector(:has(*)) {
+  .field:has([aria-invalid="true"]) { border-inline-start: 3px solid currentColor; }
+}
+```
+
+## 9. 回归验证
+
+结合本次变更选择场景，记录浏览器版本、视口、触发状态、命中的规则和指标。Stylelint 输出按项目规则定级，视觉与交互仍需单独验证。
+
+- [ ] 检查断点前后、长文本、窄容器、空内容和异常尺寸。
+- [ ] 查看普通、悬停、禁用、焦点、错误和已选状态的最终样式。
+- [ ] 键盘顺序、弹层焦点、文本可读性和放大后的功能符合预期。
+- [ ] 切换主题、路由、方向或挂载位置后，相邻组件样式不受影响。
+- [ ] Sass、Less、原子类和 CSS-in-JS 已核对相关的生产产物与注入顺序。
+- [ ] 性能结论有测量或具体机制依据，未测的设备与交互已说明。
+
+**意见示例** · 🟡 [important] `Toolbar.module.css:18` 的标题保留了最小内容宽度。容器缩到 320px 并输入连续订单号后，保存按钮被挤出可视范围。建议让标题所在的 flex 子项可收缩，并回归长标题与键盘操作。
+
+## 官方资料
+
+[CSS 层叠](https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_cascade/Cascade) · [Flex 尺寸](https://developer.mozilla.org/en-US/docs/Web/CSS/flex) · [Sass 导入迁移](https://sass-lang.com/documentation/breaking-changes/import/) · [Less 导入](https://lesscss.org/features/#import-atrules-feature) · [Tailwind 类扫描](https://tailwindcss.com/docs/detecting-classes-in-source-files) · [WCAG 2.2](https://www.w3.org/TR/WCAG22/) · [目标尺寸例外](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html)

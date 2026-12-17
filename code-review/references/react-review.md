@@ -1,124 +1,286 @@
 # React 19 审查指南
 
-审查 React 代码时按主题逐项核对。严重度标签：🔴 [must-fix] 阻塞合并；🟡 [important] 应当修复；🟢 [nit] 可选优化。
+先核对目标包的 `react`、`react-dom`、类型声明、Hooks lint 插件和框架版本。沿用户操作追踪渲染、提交与清理，按 [SKILL.md](../SKILL.md) 给出位置、证据、影响和建议。
 
-## 目录
+🔴 [must-fix] 阻塞合并 · 🟡 [important] 应当修复 · 🟢 [nit] 可选优化
 
-1. 组件设计与渲染
-2. JSX 与渲染逻辑
-3. Hooks 规则与依赖
-4. 状态管理与数据获取
-5. 性能优化
-6. React 19 新特性
-7. 表单与并发特性
-8. 安全与边界
-9. 工程化与测试
-10. 常见审查资源
+## 按问题查找
 
-## 1. 组件设计与渲染
+| 现象 | 从这里开始 |
+| --- | --- |
+| 输入丢失、列表错位、页面多出一个 0 | [组件身份与 JSX](#1-组件身份与-jsx) · [状态更新](#2-状态更新) |
+| 重复请求、旧结果、卸载后继续订阅 | [Hooks 与副作用](#3-hooks-与副作用) · [请求竞态](#4-请求竞态) |
+| 输入卡顿、首屏慢 | [性能与并发渲染](#5-性能与并发渲染) |
+| 升级、提交表单、服务端渲染 | [React 19 版本差异](#6-react-19-版本差异) · [表单与 Actions](#7-表单与-actions) · [服务端与错误边界](#8-服务端与错误边界) |
+| 准备提交意见 | [测试与复核](#9-测试与复核) · [官方资料](#官方资料) |
 
-- 🟡 [important] 单组件 > 300 行或 JSX 嵌套 > 4 层未拆分
-- 🟡 [important] 组件内定义子组件（render 中创建新组件类型 → 每次渲染卸载重挂、状态丢失）；提到外部或用 children
-- 🟢 [nit] props drilling 超过 3 层未用 Context / 组合组件
-- 🟢 [nit] 布尔 prop 命名含 is/has 前缀风格不统一（团队约定）
-- 🟡 [important] 列表渲染 key 用数组索引且列表会增删排序 → 状态错位；用稳定业务 id
-- 🟢 [nit] 组件命名未用 PascalCase（`const myButton = () => ...` 不被当作组件渲染）
-- 🟡 [important] 隐式返回 `undefined` 造成空渲染无 fallback（条件渲染 `cond && <A/>` 中 cond 为 0 时渲染 0）
-- 🟢 [nit] 默认导出组件无法被编辑器快速重命名（团队可约定具名导出）
-- 🟢 [nit] 组件 props 未集中定义或散落 JSX 中难读（考虑解构 props 提升可读性）
+以下代码块独立阅读。评审先看可观察的行为变化，组件行数、嵌套层数和 API 偏好只作为阅读线索。
 
-## 2. JSX 与渲染逻辑
+## 1. 组件身份与 JSX
 
-- 🟡 [important] JSX 中内联复杂表达式（多层三元、IIFE）；提为变量或子组件
-- 🟢 [nit] 未用 Fragment 简写 `<>...</>` 或多层 Fragment 无 key 需求却用完整标签
-- 🟢 [nit] 布尔 prop 传值 `enabled={true}` 冗余（`enabled` 即可）
-- 🟢 [nit] 事件处理器内联匿名函数导致每次渲染重建（仅性能敏感场景需 useCallback）
-- 🟡 [important] 条件渲染用 `&&` 且左侧可能为数字 0 / NaN（会渲染出来）；用 `Boolean(x) &&` 或显式三元
-- 🟢 [nit] dangerouslySetInnerHTML 以外的字符串拼接 HTML（等效 XSS 风险）；一律不用
+### 排序后草稿属于谁
 
-## 3. Hooks 规则与依赖
+🟡 [important] React 根据组件在树中的位置、类型与 key 决定是否复用状态。含输入、焦点或展开状态的列表尤其需要核对身份。
 
-- 🔴 [must-fix] 在条件 / 循环 / 嵌套函数中调用 Hook，违反 Hook 规则
-- 🟡 [important] `useEffect` 依赖数组故意漏依赖（会导致 stale closure 读取旧值）；重新设计让依赖完整
-- 🟡 [important] effect 内未清理（定时器 / 订阅 / 事件监听）；必须返回 cleanup
-- 🟢 [nit] effect 只在挂载时执行一次却依赖了会变的值（应拆分：一次性逻辑用空依赖，响应式逻辑用完整依赖）
-- 🟢 [nit] 可用 `useDeferredValue` / `useTransition` 替代手写 debounce 的场景
-- 🟡 [important] 用 effect 派生状态（`useEffect` 里 setState 同步 props 到 state）；应直接在渲染时计算或用 key 重置
-- 🟡 [important] 依赖数组中传对象/数组字面量导致每次都触发（应传稳定引用或原始值）
-- 🟢 [nit] 自定义 Hook 未以 `use` 开头命名（lint 可查出，但评审也应关注）
-- 🟡 [important] useEffect 中执行了本该在事件处理器中执行的逻辑（如提交请求）；事件逻辑不进 effect
-- 🟢 [nit] `useLayoutEffect` 滥用于非布局测量场景（阻塞渲染，一般用 useEffect）
+```tsx
+type Row = { id: string, title: string }
 
-## 4. 状态管理与数据获取
+function Rows({ rows }: { rows: Row[] }) {
+  // ❌ 下标作 key 时，头部插入记录可能导致旧草稿显示在其他行
+  return rows.map(row => (
+    <label key={row.id}>
+      {row.id}
+      <input defaultValue={row.title} />
+    </label>
+  ))
+}
+```
 
-- 🔴 [must-fix] 直接修改 state（`arr.push` 后 `setState(arr)`）；必须不可变更新
-- 🟡 [important] effect 中无取消机制的数据获取（组件卸载后 setState、快速切换时的竞态）；用 `ignore` 标记 / AbortController
-- 🟡 [important] 派生状态存进 state 再手动同步（`useEffect` 里 setState 同步）；应直接 computed 渲染
-- 🟡 [important] 多个 state 总是一起变化未合并为一个对象或 reducer
-- 🟢 [nit] 简单共享状态用了重型库（团队约定内评估 Context 是否足够）
-- 🟡 [important] setState 后立即读取 state 期望拿到新值（异步批处理）；用临时变量或函数式更新
-- 🟢 [nit] 函数式更新中未用 prev 而依赖外部闭包值（`setState(prev => prev + 1)` 才安全）
-- 🟡 [important] Context value 未拆分导致无关消费者全量重渲染（拆 context 或 memo value）
-- 🟢 [nit] URL 状态（筛选/分页）未同步到 searchParams（刷新丢失）
-- 🟡 [important] 竞态：快速切换筛选条件时旧请求结果覆盖新结果；AbortController / ignore 标记
+**验证** · 修改第二行但不保存，向首行插入记录，再反向排序。草稿应跟随原 ID。若服务器刷新后要同步更新已有输入框，还要检查受控值或草稿合并策略，`defaultValue` 只负责初始化。
 
-## 5. 性能优化
+| 触发条件 | 判断依据 |
+| --- | --- |
+| 父级更新时清空输入 | 检查是否在父组件函数里定义了新的组件类型，或 key 使用了随机值。将子组件定义移到模块作用域。 |
+| 从用户 A 切到 B，仍看见 A 的草稿 | 要重置整棵编辑器时可用 `<Editor key={user.id} />`。保留多个草稿时按 ID 分开存储。 |
+| 一个列表项需要多个并列节点 | key 放在 map 直接返回的元素上，可用 `<Fragment key={id}>`。简写 `<>` 无法传 key。 |
+| JSX 条件位置显示 0 | `count && <Badge />` 在 count 为 0 时返回数字。按语义写成 `count > 0 && <Badge />`。 |
 
-- 🟡 [important] 向 memo 化子组件传递内联对象/函数/数组字面量导致 memo 失效；用 `useMemo`/`useCallback` 或提取常量
-- 🟢 [nit] 无测量依据的盲目 useMemo/useCallback（过度优化反而增加开销）
-- 🟡 [important] 大列表无虚拟化（> 1000 条）
-- 🟡 [important] 首屏同步 import 重型库（编辑器 / 图表）；用 `lazy` + Suspense
-- 🟢 [nit] Context value 未 memo 化导致所有消费者重渲染
-- 🟢 [nit] 图片未懒加载 / 未压缩；banner 用 WebP/AVIF
-- 🟢 [nit] `React.StrictMode` 双调用副作用被误解为 bug（仅开发环境）
-- 🟡 [important] 长任务阻塞主线程（同步大数据处理）；用 `useTransition` 标记非紧急更新或分片
+🟢 [nit] 组件同时承担无关交互、订阅与展示时可按职责拆分。JSX 把小写标签解析为宿主元素。中间层仅透传展示内容时可考虑 children，复杂分支可提取具名变量。
 
-## 6. React 19 新特性
+## 2. 状态更新
 
-- 🟢 [nit] 手写 ref 转发可改用 `ref` 作为常规 prop（19 起 ref 可直接传入函数组件，不再需要 forwardRef）
-- 🟢 [nit] 可用 `use()` 读取 Promise / Context 简化条件渲染（在条件中读取、配合 Suspense）
-- 🟢 [nit] 手写"只触发一次"的 useEffect 可改用 `useEffectEvent`（实验性，关注版本）
-- 🟢 [nit] 表单未用 Actions / `useFormStatus` / `useOptimistic`（表单提交与乐观更新场景）
-- 🟡 [important] 服务端组件中使用了仅客户端的 API（useState/effect）却未标 `'use client'` 边界
-- 🟡 [important] `useEffect` 依赖数组为空但读取了 props/state（lint 会报，非故意挂载一次逻辑）
-- 🟢 [nit] `ref` 回调可返回清理函数（19 起支持），替代手动解绑逻辑
-- 🟢 [nit] `<Context>` 可直接作为 Provider（`<ThemeContext value={...}>`），不再需要 `<ThemeContext.Provider>`
-- 🟢 [nit] 资源预加载 API（`preload` / `preinit`）未用于关键资源提示
-- 🟢 [nit] 水合错误边界未用（`onRecoverableError`，19 起可捕获部分水合失败）
+### 同一回调里更新两次却只增加一次
 
-## 7. 表单与并发特性
+事件处理器读取当前渲染的状态快照。若同一回调基于旧值多次计算，队列中的替换操作可能写入相同结果。
 
-- 🟡 [important] 表单提交未处理 pending 状态（重复提交）；用 `useFormStatus` / action 的 pending
-- 🟡 [important] 表单校验只在客户端做（服务端必须复查）；或校验逻辑前后端不一致
-- 🟢 [nit] 未用 `useOptimistic` 做乐观更新（点赞/收藏等场景）
-- 🟢 [nit] 受控/非受控混用同一个 input（先非受控后受控报错）
-- 🟡 [important] 并发特性下 stale state：`startTransition` 内读取的状态可能是旧快照；在调用前读取
+```tsx
+import { useState } from 'react'
 
-## 8. 安全与边界
+function Counter() {
+  const [count, setCount] = useState(0)
 
-- 🔴 [must-fix] `dangerouslySetInnerHTML` 接收用户可控输入 → XSS；必须 DOMPurify 白名单
-- 🔴 [must-fix] 秘钥/AK 硬编码在组件或前端 bundle 中
-- 🔴 [must-fix] Server Action（`'use server'` 暴露的函数）未做鉴权——客户端可直接调用；每个 action 必须校验会话/权限
-- 🟡 [important] Server Action 入参未校验（客户端可伪造任意结构）；用 zod/valibot 校验
-- 🟡 [important] Server Component 中把敏感数据序列化传给客户端组件（props 会进 RSC payload 可见）；脱敏后再传
-- 🟡 [important] 渲染用户输入到 `href` / `src`（`javascript:` 协议注入）；白名单校验协议
-- 🟡 [important] 错误边界缺失：路由级 / widget 级无 ErrorBoundary，一处崩溃白屏
-- 🟢 [nit] 列表 key 用索引同时列表项含输入状态（受控输入错位风险）
-- 🟡 [important] 用户输入直接作为 style 对象（CSS 注入 `expression()` 旧 IE 场景或 url 注入）
-- 🟡 [important] localStorage 读写未 try/catch（隐私模式下抛异常）
-- 🟢 [nit] `target="_blank"` 未加 `rel="noopener noreferrer"`（反向标签劫持）
+  function addTwo() {
+    // ❌ 连续两次 setCount(count + 1) 都使用当前快照
+    setCount(n => n + 1)
+    setCount(n => n + 1)
+  }
 
-## 9. 工程化与测试
+  return <button onClick={addTwo}>数量 {count}</button>
+}
+```
 
-- 🟡 [important] 组件无任何测试（纯逻辑 utils / hooks 至少要有单测）
-- 🟡 [important] 测试断言实现细节（state 内部值）而非用户行为（ Testing Library 原则）
-- 🟢 [nit] 测试中 `act()` 警告被忽略（副作用更新未被包裹）
-- 🟢 [nit] Mock 精度过粗（整个模块被 mock，实际只用到一部分）
-- 🟡 [important] 环境变量直接暴露到客户端 bundle（`NEXT_PUBLIC_` / `VITE_` 前缀审查，非公开变量禁入前端）
+**验证** · 一次点击后从 0 变为 2，再次点击变为 4。更新函数应保持纯净。直接使用事件提供的新值时可写 `setValue(next)`。
 
-## 10. 常见审查资源
+### 父级与子级看到不同数据
 
-- React 官方文档 "You Might Not Need an Effect"——评审 effect 滥用的权威依据
-- React 19 升级指南——ref as prop / Actions / use() 的迁移参考
-- React 官方文档 "Preserving and Resetting State"——key 重置与状态管理策略
-- Testing Library 文档——测试断言的最佳实践
+🟡 [important] 修改原对象再传回同一引用，可能让 React 跳过更新，也可能污染之前的快照。数组浅拷贝后仍要检查嵌套对象。
+
+```ts
+type Task = { id: string, meta: { done: boolean } }
+
+function complete(tasks: readonly Task[], id: string) {
+  return tasks.map(task => task.id === id
+    ? { ...task, meta: { ...task.meta, done: true } }
+    : task)
+}
+```
+
+- 断言原记录不变、目标行获得新引用、未修改行可复用。Immer 的草稿允许在受控范围内使用赋值语法。
+- 可从 props 和 state 求出的筛选结果在渲染时计算。几个字段互斥时，考虑判别联合或 reducer，避免同时显示成功与失败。
+- 若要求刷新、后退或分享后恢复筛选条件，核对 URL 与本地状态的同步方向。跨层共享时明确谁拥有写权限。
+
+## 3. Hooks 与副作用
+
+### 哪些调用可以放在条件中
+
+🔴 [must-fix] 常规 Hook 在循环、条件分支、提前返回之后或事件回调中执行，导致调用顺序变化或非法调用。将 Hook 保持在函数组件或自定义 Hook 顶层，按需把条件放进回调。
+
+**React 19 例外** · `use(resource)` 可以在条件和循环中读取，仍须在组件或 Hook 内调用，不能包在 `try/catch` 中。等待中的 Promise 交给 Suspense，拒绝交给错误边界或上游处理。避免在客户端渲染时反复创建新的 Promise。
+
+```tsx
+import { use } from 'react'
+
+function Details({ open, text }: { open: boolean, text: Promise<string> }) {
+  if (!open) return null
+  return <p>{use(text)}</p>
+}
+```
+
+### 订阅为什么越来越多
+
+🟡 [important] 列出 Effect 读取的 props、state 和组件内函数。依赖缺失会沿用旧闭包，依赖每次渲染新建的对象又可能触发反复重连。让资源的创建与清理使用同一实例。
+
+```tsx
+import { useEffect } from 'react'
+
+type Chat = { join(room: string): () => void }
+
+function useRoom(chat: Chat, room: string, enabled: boolean) {
+  useEffect(() => {
+    if (!enabled) return
+    const leave = chat.join(room)
+    return () => leave()
+  }, [chat, room, enabled])
+}
+```
+
+**验证** · 从房间 A 切到 B，A 应退出且 B 只有一份订阅。关闭或卸载后订阅数归零。开发环境根级 StrictMode 可能额外执行一次初始化与清理，核实最终资源数量，避免用 ref 跳过检查。
+
+| 目的 | 审查方式 |
+| --- | --- |
+| 用户点击提交 | 从事件或 Action 发起。排查挂载与依赖变化是否重复触发写入。 |
+| 与外部系统同步 | 用 Effect 处理订阅、计时器和非 React 控件。持有资源或需要撤销时才要求清理。 |
+| 读取外部可变状态 | 使用 `useSyncExternalStore` 时检查订阅解除、快照稳定性及 SSR 初始快照。 |
+| 首帧绘制前测量布局 | 有可见闪动时评估 `useLayoutEffect`，同步测量会阻塞绘制。 |
+
+## 4. 请求竞态
+
+🟡 [important] 快速切换详情时，旧请求的成功、错误及加载状态都可能覆盖新页面。已有框架加载器或查询库时先核对缓存键、取消语义与重试策略。
+
+以下 Hook 假设 `load` 的引用稳定，并由调用方处理 HTTP 状态和[响应校验](typescript-review.md#1-api-边界与类型收窄)。把请求 ID 放进结果可避免切换后的第一帧显示其他记录。
+
+```tsx
+import { useEffect, useState } from 'react'
+
+type Load = (id: string, signal: AbortSignal) => Promise<string>
+type Result =
+  | { id: string, kind: 'ready', name: string }
+  | { id: string, kind: 'error', message: string }
+
+function useProfile(id: string, load: Load) {
+  const [result, setResult] = useState<Result | null>(null)
+
+  useEffect(() => {
+    const controller = new AbortController()
+    const { signal } = controller
+
+    async function refresh() {
+      try {
+        const name = await load(id, signal)
+        if (!signal.aborted) setResult({ id, kind: 'ready', name })
+      } catch {
+        if (!signal.aborted) {
+          setResult({ id, kind: 'error', message: '读取失败，请重试' })
+        }
+      }
+    }
+
+    void refresh()
+    return () => controller.abort()
+  }, [id, load])
+
+  return result?.id === id ? result : { kind: 'loading' as const }
+}
+```
+
+该例允许回到同一 ID 时复用上次结果。若每次进入都必须清空，按请求轮次区分状态，或用 key 重建组件。
+
+**验证** · 模拟忽略取消信号的服务。先发 A 再发 B，让 B 先成功，随后让 A 成功或失败。页面应保留 B。再让 A 在 B 等待时结束，确认页面仍在等待 B。取消请求无法撤回服务端已完成的写入。
+
+## 5. 性能与并发渲染
+
+| 现象 | 先收集的证据 | 有依据时的改法 |
+| --- | --- | --- |
+| 每次输入整页更新 | Profiler 中哪些组件提交、耗时多少、哪些 props 改变 | 将输入状态下移，拆分更新频率不同的 Context，检查消费者范围 |
+| `memo` 子组件反复渲染 | 对象、数组、函数引用是否每次变化，是否直接订阅 Context | 缩小 props，必要时稳定引用。自定义比较函数也要处理闭包变化 |
+| 滚动列表卡顿 | 实际 DOM 数量、行内渲染成本、交互记录 | 分页或窗口化，复核键盘焦点、变高行、草稿与滚动恢复 |
+| 首屏下载慢 | 构建产物和关键请求链 | 在模块顶层声明 `lazy`，用 Suspense 提供等待界面，补上分包失败后的恢复路径 |
+
+🟢 [nit] 使用 React Compiler 的项目先核实该文件是否参与编译。`useMemo` 和 `useCallback` 是性能工具，业务正确性应允许缓存失效。
+
+```tsx
+import { useDeferredValue, useState } from 'react'
+
+function SearchBox() {
+  const [query, setQuery] = useState('')
+  const deferred = useDeferredValue(query)
+  return (
+    <>
+      <label>搜索 <input value={query} onChange={e => setQuery(e.target.value)} /></label>
+      <p aria-busy={query !== deferred}>当前结果对应 {deferred}</p>
+    </>
+  )
+}
+```
+
+- 受控输入的值要同步更新。慢列表可消费延迟值并配合稳定的渲染边界。`useDeferredValue` 没有固定延时，也不保证减少网络请求次数。
+- `startTransition` 立即调用传入函数。它标记非紧急状态更新，耗时的同步计算仍占用主线程。按测量结果考虑分片或 Worker。
+- 多次异步操作完成顺序可能不同。`await` 之后要作为 Transition 的更新，核对是否又用 `startTransition` 包裹。
+
+## 6. React 19 版本差异
+
+| 能力 | 检查条件 |
+| --- | --- |
+| ref 作为 prop | 19 的函数组件可以直接接收 ref。兼容 React 18 的库仍可保留 `forwardRef`。核实 ref 最终指向的 DOM 或公开句柄。 |
+| ref 回调清理 | 19 支持返回清理函数。`ref={node => map.set(id, node)}` 会意外返回 Map，改用块体并在清理时移除记录。 |
+| Context | 19 可写 `<ThemeContext value={theme}>`，旧 Provider 仍可用。检查提供方范围及默认值。 |
+| `useEffectEvent` | React 19.2 起可用。适合 Effect 内读取最新值又无需重新订阅的逻辑。需要重新连接的依赖仍要保留。该 API 不保证只运行一次。 |
+| 资源提示 | `preload`、`preinit` 等可能改变资源竞争顺序。核对请求是否重复、关键资源是否真正提前。 |
+
+## 7. 表单与 Actions
+
+🟡 [important] `useFormStatus` 读取父级 form 的提交状态。把读取逻辑放在 form 内部的子组件中。`useActionState` 的回调先接收上次状态，再接收表单数据。
+
+```tsx
+import { useActionState, useState } from 'react'
+import { useFormStatus } from 'react-dom'
+
+function Submit() {
+  const { pending } = useFormStatus()
+  return <button disabled={pending}>{pending ? '保存中' : '保存'}</button>
+}
+
+function NameForm({ save }: { save(name: string): Promise<void> }) {
+  const [name, setName] = useState('')
+  const [status, action] = useActionState(async (_: string, data: FormData) => {
+    const value = data.get('name')
+    if (typeof value !== 'string' || !value.trim()) return '请填写姓名'
+    try {
+      await save(value.trim())
+      return '已保存'
+    } catch {
+      return '保存失败，请重试'
+    }
+  }, '')
+
+  return (
+    <form action={action}>
+      <label>姓名
+        <input name="name" required value={name} onChange={e => setName(e.target.value)} />
+      </label>
+      <Submit />
+      <p role="status">{status}</p>
+    </form>
+  )
+}
+```
+
+**验证** · 让保存请求失败，输入框应保留原值供用户重试。示例使用受控输入，因为 Action 正常返回错误文案也可能触发非受控字段重置。
+
+- 模拟快速双击、回车、失败和重试。重要写入要结合服务端幂等与授权验证。禁用按钮只能约束当前界面的交互。
+- `useOptimistic` 用于 Action 执行期间的临时展示。检查成功后基础数据是否更新、失败后是否回退，以及重叠操作的最终状态。
+
+## 8. 服务端与错误边界
+
+- 🔴 [must-fix] 对受保护的 Server Function，核实服务端对当前用户、目标资源和参数执行了校验。客户端隐藏按钮无法保证权限。传给客户端的 props 只包含界面需要的字段。
+- 🟡 [important] 在支持 Server Components 的框架中，沿模块导入链找 `'use client'` 边界。客户端组件可能参与服务端预渲染，初次渲染直接读 `window` 或存储仍可能失败。
+- 🟡 [important] 核对服务端与首次客户端输出的时间、随机数、语言和 DOM 嵌套。表单 ID 可用 `useId`。`onRecoverableError` 用于报告恢复事件，仍应修复产生差异的输入。
+- **错误边界** · 覆盖子树渲染异常。普通事件处理器和独立异步回调中的错误需另行处理。检查等待、局部失败、重试和整页恢复。读取本地存储时考虑不可用及内容损坏。
+- **内容与数据** · 普通 JSX 文本会被转义。富文本、外部链接、客户端环境变量与日志按[通用清单](frontend-checklist.md)核对。
+
+## 9. 测试与复核
+
+用 Testing Library 等现有工具按标签或角色操作，断言用户可观察的结果。等待异步界面变化，定位 `act` 警告对应的未完成任务。Mock 网络或计时器时保留待测组件的状态逻辑。
+
+- [ ] 插入、重排和切换记录后，草稿与焦点符合产品约定。
+- [ ] 条件分支切换时 Hook 顺序合法，重复挂载后订阅数量正确。
+- [ ] 快速切换请求时，旧响应、旧错误和旧清理逻辑不会影响当前记录。
+- [ ] 表单等待、失败、重试、回退和成功提示可验证。
+- [ ] SSR 与客户端的首屏一致，浏览器专属 API 访问时机正确。
+- [ ] 性能意见包含可复现交互、测量结果和验证方法。
+
+**意见示例** · 🟡 [important] `OrderList.tsx:36` 将下标作为编辑器的 key。编辑第二行后在首行插入记录，当前草稿会显示在另一个订单下。建议用订单 ID 作 key，并覆盖插入后继续编辑的场景。
+
+## 官方资料
+
+[Hooks 规则](https://react.dev/reference/rules/rules-of-hooks) · [use](https://react.dev/reference/react/use) · [状态重置](https://react.dev/learn/preserving-and-resetting-state) · [Effect 的适用场景](https://react.dev/learn/you-might-not-need-an-effect) · [useEffectEvent](https://react.dev/reference/react/useEffectEvent) · [表单](https://react.dev/reference/react-dom/components/form) · [React 19 升级指南](https://react.dev/blog/2024/04/25/react-19-upgrade-guide)
