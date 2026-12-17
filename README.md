@@ -25,6 +25,18 @@
 
 ## 如何配合使用
 
+在 Codex 中输入 `$frontend-ai-workflow` 打开[交互菜单](frontend-ai-workflow/references/workflow-menu.md)。选择 `11` 自由组合任务，或回复“看看模板”。已知目标时可以直接发送一行请求。
+
+```text
+$frontend-ai-workflow F2 -D1 +C4 M2 为订单列表增加状态筛选，切换状态回到第一页。
+$frontend-ai-workflow A3+A4 M4 评估商品导入需求，只给方案。
+$frontend-ai-workflow F7 为价格计算补充边界用例并汇总测试结果。
+```
+
+第一行从列表筛选模板移除变更审查，加入浏览器回归，按关键节点确认。可查看[八套场景模板和完整示例](frontend-ai-workflow/references/workflow-presets.md)及[自定义任务编号](frontend-ai-workflow/references/task-catalog.md)。每套模板都可以增删任务，也可以用自然语言描述范围。
+
+直接指定目标和任务时默认全自动执行（M1）。还可以选关键节点确认（M2）、逐步确认（M3）或仅生成方案（M4）。同一会话中可说“查看进度”“追加 C4”“跳过 D1”“重试 C3”“暂停”或“继续”。[执行与恢复规则](frontend-ai-workflow/references/execution.md)说明了哪些结果需要重验。
+
 专项技能可以独立使用。主工作流先识别任务，只读取适用的专项技能，在每个阶段传递目标、约束、验收编号、相关文件和验证结果。
 
 一次完整功能通常按下列顺序推进。没有设计输入、接口变化或发布要求时，跳过对应步骤并说明范围。

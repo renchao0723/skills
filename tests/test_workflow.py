@@ -57,7 +57,8 @@ class BundleTests(unittest.TestCase):
         self.assertCountEqual(routes, names)
 
     def test_local_links_and_ui_metadata(self):
-        for path in [ROOT / "README.md", *ROOT.glob("*/SKILL.md")]:
+        for path in [ROOT / "README.md", *ROOT.glob("*/SKILL.md"),
+                     *ROOT.glob("frontend-ai-workflow/references/*.md")]:
             for url in re.findall(r"\]\(([^)]+)\)", path.read_text(encoding="utf-8")):
                 if "://" not in url and not url.startswith("#"):
                     self.assertTrue((path.parent / url.split("#")[0]).is_file(), (path, url))
@@ -65,6 +66,49 @@ class BundleTests(unittest.TestCase):
             interface = yaml.safe_load(path.read_text(encoding="utf-8"))["interface"]
             self.assertTrue(interface["display_name"], path)
             self.assertTrue(interface["short_description"], path)
+
+
+class WorkflowMenuTests(unittest.TestCase):
+    """Check the choices users can compose from the shipped Markdown tables."""
+
+    @staticmethod
+    def rows(filename):
+        path = ROOT / "frontend-ai-workflow/references" / filename
+        for line in path.read_text(encoding="utf-8").splitlines():
+            if line.startswith("|") and line.endswith("|"):
+                cells = [value.strip() for value in line[1:-1].split("|")]
+                if any(char.isdigit() for char in cells[0]):
+                    yield cells
+
+    def test_menu_options_and_tasks_resolve(self):
+        menu = [key for row in self.rows("workflow-menu.md") for key in row[::2]]
+        workflows = [key for key, *_ in self.rows("workflow-presets.md") if key.isdecimal()]
+        self.assertCountEqual(menu, ["1", *workflows, "11", "12"])
+        sources = {skill_name(path.parent) for path in ROOT.glob("*/SKILL.md")}
+        task_ids = set()
+        for task, _, source, _ in self.rows("task-catalog.md"):
+            self.assertNotIn(task, task_ids)
+            task_ids.add(task)
+            self.assertIn(source, sources | {"主流程"}, task)
+
+    def test_templates_use_available_steps_and_preserve_scope(self):
+        tasks = {row[0] for row in self.rows("task-catalog.md")}
+        templates = {}
+        for key, _, recipe, *_ in self.rows("workflow-presets.md"):
+            if key.isdecimal():
+                continue
+            steps = [step.strip() for step in recipe.split("+")]
+            self.assertNotIn(key, templates)
+            self.assertEqual(len(steps), len(set(steps)), key)
+            self.assertLessEqual(set(steps), tasks, key)
+            # Never opt users into a commit, full-project scan or test setup.
+            self.assertFalse({"E2", "D2", "C1"}.intersection(steps), key)
+            templates[key] = set(steps)
+        self.assertLessEqual({f"F{i}" for i in range(1, 9)}, templates.keys())
+        self.assertLessEqual(templates["F1"], {"A1", "A3", "A4"})
+        self.assertIn("A4", templates["F1"])
+        self.assertEqual(templates["F7"], {"C2", "C3", "C5"})
+        self.assertEqual(templates["F8"], {"C3", "D1", "E1"})
 
 
 class Sandbox(unittest.TestCase):

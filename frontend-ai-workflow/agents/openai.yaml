@@ -1,3 +1,4 @@
 interface:
   display_name: "前端开发主工作流"
-  short_description: "按任务组合专项技能，分层开发并同步测试，对最终改动复验和交付"
+  short_description: "选择前端任务流或自由组合步骤，按指定节奏开发、验证和审查"
+  default_prompt: "使用 $frontend-ai-workflow 展示工作流菜单，让我选择模板或自定义步骤。"
