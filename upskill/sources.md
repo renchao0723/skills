@@ -1,65 +1,36 @@
 # Where sessions live
 
-Check each path and use what exists. Formats change between versions, so read the first line of a file before parsing it.
+Use only the session sources listed below. Check which paths exist and confirm the format before parsing a file. If a source is unavailable, note it and continue.
 
-| Harness | Prompts | Full sessions |
+| Source | Prompts | Session files |
 | --- | --- | --- |
 | Claude Code | `~/.claude/history.jsonl`, one JSON object per line with `display`, `timestamp` in milliseconds, `project`, `sessionId` and `pastedContents` | `~/.claude/projects/<project path with slashes as dashes>/*.jsonl` |
 | Codex | `~/.codex/history.jsonl`, with `text`, `ts` in seconds and `session_id` | `~/.codex/sessions/<year>/<month>/<day>/` and `~/.codex/archived_sessions/`. The first line of each session holds the working directory at `payload.cwd` |
 | Cursor | none in one file | `~/.cursor/projects/<project path with slashes as dashes>/agent-transcripts/<id>/<id>.jsonl`. Entries carry no date field, so use the file's modified time |
 | opencode | none in one file | `~/.local/share/opencode/` |
-| Doubao (豆包) | no separate prompt file; prompts are the `role: "user"` entries inside each `trajectory.jsonl` | `.doubao/agent_mode/workspace/.sessions/<sessionId>/agents/<agentId>/system/trajectory.jsonl` |
+| DeepSeek | User messages in a local DeepSeek Chat export | User-specified conversation files, such as `conversations.json` |
+| Qwen (千问 / 通义千问) | User messages in Qwen Chat exports or Qwen Code sessions | User-specified local chat exports or project session logs |
 
-A harness missing from this table still keeps its history somewhere under the home directory. Look for it before reporting the source as missing.
+## DeepSeek and Qwen exports
 
-## Doubao (豆包)
+Read only local chat exports the user provides or identifies. Inspect the file structure before parsing. For an archive, read the relevant conversation files in place. Keep raw exports outside the project's working files. If no export is available, note the gap and continue with other sources.
 
-Full path on Windows:
-
-```
-C:\Users\<user>\AppData\Local\Doubao\User Data\Default\.doubao\agent_mode\workspace\.sessions\
-```
-
-One folder per session, named by a numeric session id:
-
-```
-.sessions/<sessionId>/
-├── board.md                                    # task board for the session
-├── memory/MEMORY.md                            # saved memory, if any
-└── agents/<agentId>/
-    ├── socket/briefing.md, findings.jsonl
-    └── system/
-        ├── assignment.md                       # the user's original request for this agent
-        └── trajectory.jsonl                    # the conversation, OpenAI-style messages
-```
-
-`trajectory.jsonl` is one JSON object per line, in this shape:
-
-```json
-{"role": "user|assistant|system|tool", "content": "string", "tool_calls": [...], "tool_call_id": "..."}
-```
-
-Three differences from the harnesses above, and what to do about each:
-
-1. **No timestamp field.** Date every prompt from the session folder's `LastWriteTime`, and order prompts within a session by line position. State in the notes that dates are session-level, not prompt-level.
-2. **No project path field.** One session can touch several projects. Match prompts to the project by content (file paths, folder names, repo names mentioned in the prompt) rather than by a logged path, and say which match rule you used.
-3. **Tool traffic is inline.** `role: "tool"` entries and `assistant` entries carrying `tool_calls` are the agent's side. They answer "which commands and skills ran most" and "what was happening just before a correction", the same role full sessions play elsewhere. Read them, but keep `role: "user"` entries as the prompt corpus.
-
-`assignment.md` repeats the first user turn of that agent and is the cheapest place to confirm what a session was about before opening the full trajectory.
+- **DeepSeek** — Check the export for `conversations.json`. If a conversation uses a `mapping` tree, follow the selected branch from `current_node` through its parents and reverse it into reading order. Extract user text from the message's text parts or request fragments. Skip reasoning and assistant responses.
+- **Qwen (千问 / 通义千问)** — For Qwen Chat, check the supplied export for an ordered message list or a message tree such as `chat.history.messages`. Use the selected branch when available. For Qwen Code, use project session logs identified by the user or the installed client's project-specific export. Confirm the recorded working directory before including a session.
+- **Project match** — Prefer recorded project paths. For pathless chats, use an explicit project selection or clear repository references in the conversation. Exclude ambiguous or unrelated turns, especially in mixed-project chats. Record how the match was made.
+- **Counting** — Check the role on the message or its author and count only user turns. Preserve original IDs and timestamps when present. For missing dates, retain message order and report the date as unknown. Deduplicate overlapping exports by source, conversation ID and message ID. If a listed tool already recorded the chat, count it once under that tool. A model name alone does not establish a second session. Keep genuine repeated prompts.
 
 ## Matching prompts to the project
 
 Match on the project's folder name as a whole path segment, not on one exact path. A worktree, a renamed folder and a tool that manages its own checkouts each log under a different path. List the matched paths in the notes so the person can spot one that doesn't belong.
 
-Where the prompt file carries no path, as with Codex, read each session's working directory and keep the sessions that ran inside the project.
+When a prompt file lacks a path but the session records a working directory, as with Codex, match on that directory. For exports without either field, use the project matching rules above.
 
 Prompts about this project typed inside another project's session are left out. Say so in the report when a search shows there are some.
 
 ## Pastes and images
 
 Claude Code stores a prompt's `display` with placeholders: `[Image #1]` for a screenshot and `[Pasted text #1 +37 lines]` for a paste. A short paste keeps its text in `pastedContents`. A long one is stored elsewhere by hash. Count the ones you could not recover.
-
-Doubao inlines pasted text in `content` in full, and attached files arrive as absolute paths in the prompt text. No placeholder recovery is needed there.
 
 ## What the prompt file leaves out
 

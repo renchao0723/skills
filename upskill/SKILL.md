@@ -67,7 +67,7 @@ Done when the notes list what the project already has on each rung.
 
 ## 2. Collect the history and the record
 
-Find where each harness on this machine keeps its sessions. [sources.md](sources.md) lists the usual places and how to confirm each one. Include every path the project has lived at, since worktrees and renamed folders log under their own names.
+Collect project sessions only from the sources listed in [sources.md](sources.md). For DeepSeek and Qwen (千问), follow the local export and session matching rules there. Include every path the project has lived at, since worktrees and renamed folders log under their own names.
 
 Write every prompt for this project into `.upskill/`, oldest first, each with its date and session id. Split into files of at most 90,000 characters and of roughly equal size.
 
